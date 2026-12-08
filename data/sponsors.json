@@ -1,9 +1,30 @@
 {
   "version": 1,
-  "updated": "2026-12-05T21:03:13.484Z",
-  "count": 98,
-  "total_amount": 14852.66,
+  "updated": "2026-12-08T06:15:31.490Z",
+  "count": 101,
+  "total_amount": 14981.46,
   "sponsors": [
+    {
+      "id": "sp_d7584c07bc",
+      "name": "匿名",
+      "amount": 10,
+      "date": "2026-12-08",
+      "message": "谢谢"
+    },
+    {
+      "id": "sp_75c7b3e605",
+      "name": "JOEY祖怡",
+      "amount": 100,
+      "date": "2026-12-07",
+      "message": "加油加油"
+    },
+    {
+      "id": "sp_8c158b61e0",
+      "name": "减",
+      "amount": 18.8,
+      "date": "2026-12-07",
+      "message": "软件做的真好 谢谢"
+    },
     {
       "id": "sp_3410a9643b",
       "name": "匿名",
