@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-14T13:28:23.402Z",
-  "count": 103,
-  "total_amount": 15051.46,
+  "updated": "2026-12-22T07:59:19.297Z",
+  "count": 104,
+  "total_amount": 15056.46,
   "sponsors": [
+    {
+      "id": "sp_d1c9fc66a1",
+      "name": "匿名",
+      "amount": 5,
+      "date": "2026-12-22",
+      "message": null
+    },
     {
       "id": "sp_596ebedd24",
       "name": "momo",
