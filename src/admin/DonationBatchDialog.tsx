@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Upload } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -44,7 +44,6 @@ export function DonationBatchDialog({
   onSaved,
 }: DonationBatchDialogProps) {
   const { showToast } = useOrangeToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [rows, setRows] = useState<BatchRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -257,6 +256,7 @@ export function DonationBatchDialog({
         if (!saving) onOpenChange(next);
       }}
       size="xl"
+      padding="compact"
       title="批量导入公益"
       description="最多 50 张，自动 AI 识图"
       footer={
@@ -279,43 +279,17 @@ export function DonationBatchDialog({
       <div className="flex flex-col gap-2.5">
         {error && <OrangeBannerTip tone="destructive" title={error} />}
 
-        {/* 手机端紧凑选图按钮条 */}
-        <div className="sm:hidden">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            onChange={(e) => {
-              const files = e.target.files ? Array.from(e.target.files) : [];
-              if (files.length > 0) void handleFiles(files);
-              e.currentTarget.value = '';
-            }}
-          />
-          <OrangeButton
-            size="sm"
-            variant="secondary"
-            disabled={saving}
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full gap-1.5"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            批量选择证书图片
-          </OrangeButton>
-        </div>
-
-        {/* 平板/桌面端拖拽区 */}
-        <div className="hidden sm:block">
-          <OrangeFileDropzone
-            accept="image/*"
-            multiple
-            label="批量选择证书图片"
-            description="支持同时选中多张 PNG / JPG / WebP 证书"
-            onFiles={handleFiles}
-            className="p-4"
-          />
-        </div>
+        <OrangeFileDropzone
+          layout="auto"
+          accept="image/*"
+          multiple
+          disabled={saving}
+          label="批量选择证书图片"
+          compactLabel="批量选择证书图片"
+          description="支持同时选中多张 PNG / JPG / WebP 证书"
+          onFiles={handleFiles}
+          className="sm:p-4"
+        />
 
         <datalist id="like-batch-foundation-list">
           {foundations.map((f) => (

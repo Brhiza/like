@@ -2,10 +2,9 @@ import { useMemo, useState } from 'react';
 import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   OrangeButton,
-  OrangeCard,
   OrangeDataTable,
   OrangeImageViewer,
-  OrangePagination,
+  OrangeMetricCard,
   OrangeSearchBar,
   useOrangeToast,
   useOrangeWindow,
@@ -29,14 +28,11 @@ interface DonationsAdminProps {
   onRefresh: () => Promise<void>;
 }
 
-const PAGE_SIZE = 20;
-
 export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps) {
   const win = useOrangeWindow();
   const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [editing, setEditing] = useState<DonationRecord | null>(null);
@@ -62,18 +58,6 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
     () => records.reduce((s, r) => s + (r.amount != null ? Number(r.amount) || 0 : 0), 0),
     [records],
   );
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, page), totalPages);
-  const pageRecords = useMemo(
-    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filtered, safePage],
-  );
-
-  const handleQueryChange = (next: string) => {
-    setQuery(next);
-    setPage(1);
-  };
 
   const columns: OrangeColumnDef<DonationRecord>[] = useMemo(
     () => [
@@ -209,24 +193,9 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2.5">
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">证书数</span>
-            <span className="like-num text-[18px] font-bold text-[var(--orange-text-primary)]">
-              {loading ? '—' : records.length}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">累计捐赠</span>
-            <span className="like-num text-[18px] font-bold text-[var(--orange-primary)]">
-              {loading ? '—' : fmtCurrency(totalAmount)}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">最后更新</span>
-            <span className="like-num truncate text-[13px] font-semibold text-[var(--orange-text-primary)]">
-              {loading ? '—' : shortUpdated}
-            </span>
-          </div>
+          <OrangeMetricCard density="compact" label="证书数" value={loading ? '—' : String(records.length)} />
+          <OrangeMetricCard density="compact" valueTone="primary" label="累计捐赠" value={loading ? '—' : fmtCurrency(totalAmount)} />
+          <OrangeMetricCard density="compact" label="最后更新" value={loading ? '—' : shortUpdated} />
         </div>
       )}
 
@@ -256,7 +225,7 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
           </div>
           <OrangeSearchBar
             value={query}
-            onChange={handleQueryChange}
+            onChange={setQuery}
             placeholder="搜索项目、基金会、证书号…"
             size="sm"
             className="w-full"
@@ -266,7 +235,7 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
         <div className="flex items-center justify-between gap-2.5">
           <OrangeSearchBar
             value={query}
-            onChange={handleQueryChange}
+            onChange={setQuery}
             placeholder="搜索项目、基金会、证书号…"
             size="sm"
             className="w-full max-w-[320px]"
@@ -291,91 +260,67 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
         </div>
       )}
 
-      {isPhone ? (
-        <div className="flex flex-col gap-2">
-          <OrangeCard className="divide-y divide-[var(--orange-divider)] overflow-hidden p-0">
-            {loading ? (
-              <div className="px-3 py-8 text-center text-[13px] text-[var(--orange-text-secondary)]">
-                加载中…
+      <OrangeDataTable
+        data={filtered}
+        columns={columns}
+        rowKey={(r) => r.id}
+        loading={loading}
+        mobileMode="cards"
+        mobileContainer="list"
+        mobileBreakpoint={600}
+        pagination
+        defaultPageSize={20}
+        emptyTitle={query.trim() ? '无匹配记录' : '暂无公益记录'}
+        label="公益记录列表"
+        renderMobileItem={(r) => (
+          <div className="flex items-center gap-2.5 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setPreviewRec(r)}
+              aria-label={`预览 ${r.project} 证书`}
+              className="h-11 w-8 shrink-0 overflow-hidden rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]"
+            >
+              <img src={assetUrl(r.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
+                  {r.project}
+                </span>
+                <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
+                  {r.amount != null ? `¥${fmtAmount(r.amount)}` : '物资'}
+                </span>
               </div>
-            ) : pageRecords.length === 0 ? (
-              <div className="px-3 py-8 text-center text-[13px] text-[var(--orange-text-secondary)]">
-                {query.trim() ? '无匹配记录' : '暂无公益记录'}
+              <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-[var(--orange-text-tertiary)]">
+                <span className="like-num shrink-0">{r.date}</span>
+                <span className="shrink-0">·</span>
+                <span className="truncate">{r.foundation}</span>
               </div>
-            ) : (
-              pageRecords.map((r) => (
-                <div key={r.id} className="flex items-center gap-2.5 px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewRec(r)}
-                    aria-label={`预览 ${r.project} 证书`}
-                    className="h-11 w-8 shrink-0 overflow-hidden rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]"
-                  >
-                    <img src={assetUrl(r.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
-                        {r.project}
-                      </span>
-                      <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
-                        {r.amount != null ? `¥${fmtAmount(r.amount)}` : '物资'}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-[var(--orange-text-tertiary)]">
-                      <span className="like-num shrink-0">{r.date}</span>
-                      <span className="shrink-0">·</span>
-                      <span className="truncate">{r.foundation}</span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      aria-label={`编辑 ${r.project}`}
-                      onClick={() => {
-                        setEditing(r);
-                        setFormOpen(true);
-                      }}
-                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`删除 ${r.project}`}
-                      onClick={() => setDeleting(r)}
-                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </OrangeCard>
-
-          {totalPages > 1 && (
-            <div className="flex flex-col items-center gap-1 pt-0.5">
-              <OrangePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
-              <span className="like-num text-[11px] text-[var(--orange-text-tertiary)]">
-                共 {filtered.length} 条
-              </span>
             </div>
-          )}
-        </div>
-      ) : (
-        <OrangeDataTable
-          data={filtered}
-          columns={columns}
-          rowKey={(r) => r.id}
-          loading={loading}
-          mobileMode="cards"
-          pagination
-          defaultPageSize={20}
-          emptyTitle="暂无公益记录"
-          label="公益记录列表"
-        />
-      )}
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={`编辑 ${r.project}`}
+                onClick={() => {
+                  setEditing(r);
+                  setFormOpen(true);
+                }}
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={`删除 ${r.project}`}
+                onClick={() => setDeleting(r)}
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      />
 
       <DonationFormDialog
         open={formOpen}

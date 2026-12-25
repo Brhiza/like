@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
-import { Sparkles, Upload } from 'lucide-react';
+import { useEffect, useState, type ClipboardEvent } from 'react';
+import { Sparkles } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -8,6 +8,7 @@ import {
   OrangeFileDropzone,
   OrangeTextField,
   useOrangeToast,
+  useOrangeWindow,
 } from 'orange-ui-web';
 import {
   compressImage,
@@ -31,8 +32,9 @@ export function SponsorFormDialog({
   editing,
   onSaved,
 }: SponsorFormDialogProps) {
+  const win = useOrangeWindow();
+  const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
@@ -84,7 +86,7 @@ export function SponsorFormDialog({
     if (file) {
       e.preventDefault();
       handleFilePicked(file);
-      showToast('已粘贴赞赏截图，可点击 AI 识别', 'info');
+      showToast('已粘贴赞赏截图，可点击 AI 识图', 'info');
     }
   };
 
@@ -157,6 +159,7 @@ export function SponsorFormDialog({
         if (!saving) onOpenChange(next);
       }}
       size="md"
+      padding="compact"
       title={editing ? '编辑赞赏' : '新增赞赏'}
       footer={
         <div className="flex justify-end gap-2">
@@ -179,54 +182,8 @@ export function SponsorFormDialog({
         {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-3">
-          {/* 手机端单行紧凑识图条 */}
-          <div className="flex items-center gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]/60 p-2 sm:hidden">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFilePicked(f);
-                e.currentTarget.value = '';
-              }}
-            />
-            {previewUrl && (
-              <img
-                src={previewUrl}
-                alt="截图预览"
-                className="h-10 w-10 shrink-0 rounded-[8px] border border-[var(--orange-card-border)] object-cover"
-              />
-            )}
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={aiBusy || saving}
-              onClick={() => fileInputRef.current?.click()}
-              className="min-w-0 flex-1 gap-1.5"
-            >
-              <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {selectedFile ? `${fmtSize(selectedFile.size)}` : '选择截图'}
-              </span>
-            </OrangeButton>
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={!selectedFile || aiBusy || saving}
-              loading={aiBusy}
-              onClick={handleAiExtract}
-              className="shrink-0 gap-1"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              AI 识图
-            </OrangeButton>
-          </div>
-
-          {/* 平板/桌面端竖排拖拽区 */}
-          <div className="hidden flex-col gap-2 sm:flex">
-            {previewUrl && (
+          <div className="flex flex-col gap-2">
+            {!isPhone && previewUrl && (
               <img
                 src={previewUrl}
                 alt="截图预览"
@@ -234,25 +191,52 @@ export function SponsorFormDialog({
               />
             )}
             <OrangeFileDropzone
+              layout="auto"
               accept="image/*"
               multiple={false}
+              disabled={aiBusy || saving}
               label="选择截图"
+              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选择截图'}
               description={selectedFile ? `${fmtSize(selectedFile.size)}` : '可粘贴，不入库'}
+              preview={
+                previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="截图预览"
+                    className="h-10 w-10 rounded-[8px] border border-[var(--orange-card-border)] object-cover"
+                  />
+                ) : undefined
+              }
+              trailingAction={
+                <OrangeButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={!selectedFile || aiBusy || saving}
+                  loading={aiBusy}
+                  onClick={handleAiExtract}
+                  className="gap-1"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  AI 识图
+                </OrangeButton>
+              }
               onFiles={(files) => {
                 if (files[0]) handleFilePicked(files[0]);
               }}
             />
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={!selectedFile || aiBusy || saving}
-              loading={aiBusy}
-              onClick={handleAiExtract}
-              className="w-full gap-1.5"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              AI 识图
-            </OrangeButton>
+            {!isPhone && (
+              <OrangeButton
+                size="sm"
+                variant="secondary"
+                disabled={!selectedFile || aiBusy || saving}
+                loading={aiBusy}
+                onClick={handleAiExtract}
+                className="w-full gap-1.5"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                AI 识图
+              </OrangeButton>
+            )}
           </div>
 
           <div className="flex flex-col gap-2.5">

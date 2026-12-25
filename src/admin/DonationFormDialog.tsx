@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
-import { Sparkles, Upload } from 'lucide-react';
+import { useEffect, useState, type ClipboardEvent } from 'react';
+import { Sparkles } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -8,6 +8,7 @@ import {
   OrangeFileDropzone,
   OrangeTextField,
   useOrangeToast,
+  useOrangeWindow,
 } from 'orange-ui-web';
 import { assetUrl } from '../lib/format.js';
 import {
@@ -34,8 +35,9 @@ export function DonationFormDialog({
   foundations,
   onSaved,
 }: DonationFormDialogProps) {
+  const win = useOrangeWindow();
+  const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('李柯');
   const [project, setProject] = useState('');
   const [foundation, setFoundation] = useState('');
@@ -204,6 +206,7 @@ export function DonationFormDialog({
         if (!saving) onOpenChange(next);
       }}
       size="lg"
+      padding="compact"
       title={editing ? '编辑公益' : '新增公益'}
       footer={
         <div className="flex justify-end gap-2">
@@ -226,54 +229,8 @@ export function DonationFormDialog({
         {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-4">
-          {/* 手机/窄屏单行紧凑选图 + AI 识图条 */}
-          <div className="flex items-center gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]/60 p-2 md:hidden">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) handleFilePicked(f);
-                e.currentTarget.value = '';
-              }}
-            />
-            {displayImg && (
-              <img
-                src={displayImg}
-                alt="证书预览"
-                className="h-11 w-9 shrink-0 rounded-[6px] border border-[var(--orange-card-border)] object-cover"
-              />
-            )}
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={aiBusy || saving}
-              onClick={() => fileInputRef.current?.click()}
-              className="min-w-0 flex-1 gap-1.5"
-            >
-              <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {selectedFile ? `${fmtSize(selectedFile.size)}` : '选择证书'}
-              </span>
-            </OrangeButton>
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={!selectedFile || aiBusy || saving}
-              loading={aiBusy}
-              onClick={handleAiExtract}
-              className="shrink-0 gap-1"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              AI 识图
-            </OrangeButton>
-          </div>
-
-          {/* 桌面端竖排拖拽区 */}
-          <div className="hidden flex-col gap-2.5 md:flex">
-            {displayImg && (
+          <div className="flex flex-col gap-2.5">
+            {!isPhone && displayImg && (
               <img
                 src={displayImg}
                 alt="证书预览"
@@ -281,25 +238,52 @@ export function DonationFormDialog({
               />
             )}
             <OrangeFileDropzone
+              layout="auto"
               accept="image/*"
               multiple={false}
+              disabled={aiBusy || saving}
               label="选择证书图片"
+              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选择证书'}
               description={selectedFile ? `${selectedFile.name} (${fmtSize(selectedFile.size)})` : '或在此区域粘贴'}
+              preview={
+                displayImg ? (
+                  <img
+                    src={displayImg}
+                    alt="证书预览"
+                    className="h-10 w-8 rounded-[6px] border border-[var(--orange-card-border)] object-cover"
+                  />
+                ) : undefined
+              }
+              trailingAction={
+                <OrangeButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={!selectedFile || aiBusy || saving}
+                  loading={aiBusy}
+                  onClick={handleAiExtract}
+                  className="gap-1"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  AI 识图
+                </OrangeButton>
+              }
               onFiles={(files) => {
                 if (files[0]) handleFilePicked(files[0]);
               }}
             />
-            <OrangeButton
-              size="sm"
-              variant="secondary"
-              disabled={!selectedFile || aiBusy || saving}
-              loading={aiBusy}
-              onClick={handleAiExtract}
-              className="w-full gap-1.5"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              AI 识图并填表
-            </OrangeButton>
+            {!isPhone && (
+              <OrangeButton
+                size="sm"
+                variant="secondary"
+                disabled={!selectedFile || aiBusy || saving}
+                loading={aiBusy}
+                onClick={handleAiExtract}
+                className="w-full gap-1.5"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                AI 识图并填表
+              </OrangeButton>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">

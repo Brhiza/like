@@ -3,9 +3,8 @@ import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   OrangeAvatar,
   OrangeButton,
-  OrangeCard,
   OrangeDataTable,
-  OrangePagination,
+  OrangeMetricCard,
   OrangeSearchBar,
   useOrangeToast,
   useOrangeWindow,
@@ -24,14 +23,11 @@ interface SponsorsAdminProps {
   onRefresh: () => Promise<void>;
 }
 
-const PAGE_SIZE = 20;
-
 export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) {
   const win = useOrangeWindow();
   const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [editing, setEditing] = useState<SponsorRecord | null>(null);
@@ -52,18 +48,6 @@ export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) 
     () => sponsors.reduce((sum, s) => sum + (Number(s.amount) || 0), 0),
     [sponsors],
   );
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, page), totalPages);
-  const pageSponsors = useMemo(
-    () => filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filtered, safePage],
-  );
-
-  const handleQueryChange = (next: string) => {
-    setQuery(next);
-    setPage(1);
-  };
 
   const columns: OrangeColumnDef<SponsorRecord>[] = useMemo(
     () => [
@@ -181,24 +165,9 @@ export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) 
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2.5">
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">赞赏人次</span>
-            <span className="like-num text-[18px] font-bold text-[var(--orange-text-primary)]">
-              {loading ? '—' : sponsors.length}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">累计金额</span>
-            <span className="like-num text-[18px] font-bold text-[var(--orange-primary)]">
-              {loading ? '—' : fmtCurrency(totalAmount)}
-            </span>
-          </div>
-          <div className="flex items-baseline justify-between gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3.5 py-2.5">
-            <span className="text-[12px] text-[var(--orange-text-secondary)]">最后更新</span>
-            <span className="like-num truncate text-[13px] font-semibold text-[var(--orange-text-primary)]">
-              {loading ? '—' : shortUpdated}
-            </span>
-          </div>
+          <OrangeMetricCard density="compact" label="赞赏人次" value={loading ? '—' : String(sponsors.length)} />
+          <OrangeMetricCard density="compact" valueTone="primary" label="累计金额" value={loading ? '—' : fmtCurrency(totalAmount)} />
+          <OrangeMetricCard density="compact" label="最后更新" value={loading ? '—' : shortUpdated} />
         </div>
       )}
 
@@ -228,7 +197,7 @@ export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) 
           </div>
           <OrangeSearchBar
             value={query}
-            onChange={handleQueryChange}
+            onChange={setQuery}
             placeholder="搜索姓名或留言…"
             size="sm"
             className="w-full"
@@ -238,7 +207,7 @@ export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) 
         <div className="flex items-center justify-between gap-2.5">
           <OrangeSearchBar
             value={query}
-            onChange={handleQueryChange}
+            onChange={setQuery}
             placeholder="搜索姓名或留言…"
             size="sm"
             className="w-full max-w-[320px]"
@@ -263,89 +232,65 @@ export function SponsorsAdmin({ data, loading, onRefresh }: SponsorsAdminProps) 
         </div>
       )}
 
-      {isPhone ? (
-        <div className="flex flex-col gap-2">
-          <OrangeCard className="divide-y divide-[var(--orange-divider)] overflow-hidden p-0">
-            {loading ? (
-              <div className="px-3 py-8 text-center text-[13px] text-[var(--orange-text-secondary)]">
-                加载中…
-              </div>
-            ) : pageSponsors.length === 0 ? (
-              <div className="px-3 py-8 text-center text-[13px] text-[var(--orange-text-secondary)]">
-                {query.trim() ? '无匹配记录' : '暂无赞赏记录'}
-              </div>
-            ) : (
-              pageSponsors.map((s) => (
-                <div key={s.id} className="flex items-center gap-2.5 px-3 py-2">
-                  <OrangeAvatar name={s.name} size={28} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="flex min-w-0 items-baseline gap-1.5">
-                        <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
-                          {s.name}
-                        </span>
-                        <span className="like-num shrink-0 text-[11px] text-[var(--orange-text-tertiary)]">
-                          {s.date}
-                        </span>
-                      </div>
-                      <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
-                        ¥{fmtAmount(s.amount)}
-                      </span>
-                    </div>
-                    {s.message && (
-                      <p className="mt-0.5 line-clamp-2 text-[12px] leading-[1.35] text-[var(--orange-text-secondary)]">
-                        {s.message}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      aria-label={`编辑 ${s.name}`}
-                      onClick={() => {
-                        setEditing(s);
-                        setFormOpen(true);
-                      }}
-                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`删除 ${s.name}`}
-                      onClick={() => setDeleting(s)}
-                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+      <OrangeDataTable
+        data={filtered}
+        columns={columns}
+        rowKey={(s) => s.id}
+        loading={loading}
+        mobileMode="cards"
+        mobileContainer="list"
+        mobileBreakpoint={600}
+        pagination
+        defaultPageSize={20}
+        emptyTitle={query.trim() ? '无匹配记录' : '暂无赞赏记录'}
+        label="赞赏名单列表"
+        renderMobileItem={(s) => (
+          <div className="flex items-center gap-2.5 px-3 py-2">
+            <OrangeAvatar name={s.name} size={28} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex min-w-0 items-baseline gap-1.5">
+                  <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
+                    {s.name}
+                  </span>
+                  <span className="like-num shrink-0 text-[11px] text-[var(--orange-text-tertiary)]">
+                    {s.date}
+                  </span>
                 </div>
-              ))
-            )}
-          </OrangeCard>
-
-          {totalPages > 1 && (
-            <div className="flex flex-col items-center gap-1 pt-0.5">
-              <OrangePagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
-              <span className="like-num text-[11px] text-[var(--orange-text-tertiary)]">
-                共 {filtered.length} 条
-              </span>
+                <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
+                  ¥{fmtAmount(s.amount)}
+                </span>
+              </div>
+              {s.message && (
+                <p className="mt-0.5 line-clamp-2 text-[12px] leading-[1.35] text-[var(--orange-text-secondary)]">
+                  {s.message}
+                </p>
+              )}
             </div>
-          )}
-        </div>
-      ) : (
-        <OrangeDataTable
-          data={filtered}
-          columns={columns}
-          rowKey={(s) => s.id}
-          loading={loading}
-          mobileMode="cards"
-          pagination
-          defaultPageSize={20}
-          emptyTitle="暂无赞赏记录"
-          label="赞赏名单列表"
-        />
-      )}
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={`编辑 ${s.name}`}
+                onClick={() => {
+                  setEditing(s);
+                  setFormOpen(true);
+                }}
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={`删除 ${s.name}`}
+                onClick={() => setDeleting(s)}
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+      />
 
       <SponsorFormDialog
         open={formOpen}

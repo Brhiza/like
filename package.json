@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "lucide-react": "^1.0.0",
-    "orange-ui-web": "https://github.com/Brhiza/orange-ui-web/releases/download/v0.4.2/orange-ui-web-0.4.2.tgz",
+    "orange-ui-web": "https://github.com/Brhiza/orange-ui-web/releases/download/v0.5.0/orange-ui-web-0.5.0.tgz",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

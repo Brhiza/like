@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  OrangeAdaptiveColumns,
   OrangeAvatar,
   OrangeButton,
   OrangeCard,
@@ -77,10 +78,14 @@ export function OverviewSection({
   const currentQr = SUPPORT_META[qrTab];
 
   const renderRecentLists = (showThumb: boolean, showSerial: boolean) => (
-    <div
-      className={`grid items-stretch ${
-        isPhone ? 'grid-cols-1 gap-3' : isFold ? 'grid-cols-2 gap-3' : 'grid-cols-2 gap-4'
-      }`}
+    <OrangeAdaptiveColumns
+      compactColumns={1}
+      foldColumns={2}
+      desktopColumns={2}
+      ultrawideColumns={2}
+      gap={isPhone || isFold ? 12 : 16}
+      breakpointMode="window"
+      equalHeight
     >
       <div className="flex h-full min-w-0 flex-col gap-1.5 sm:gap-2">
         <OrangeSectionHeader
@@ -216,7 +221,7 @@ export function OverviewSection({
           )}
         </OrangeCard>
       </div>
-    </div>
+    </OrangeAdaptiveColumns>
   );
 
   const renderProjectsGrid = (colsClass: string) => (

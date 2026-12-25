@@ -108,7 +108,7 @@ export function SupportModal({ open, onOpenChange, tab, onTabChange }: SupportMo
           side="bottom"
           title="支持与联系"
         >
-          <div className="pt-3">{body}</div>
+          {body}
         </OrangeSheet>
       ) : (
         <OrangeDialog
