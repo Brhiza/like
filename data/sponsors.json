@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-24T15:29:25.840Z",
-  "count": 106,
-  "total_amount": 15072.46,
+  "updated": "2026-12-25T02:58:40.029Z",
+  "count": 107,
+  "total_amount": 15077.46,
   "sponsors": [
+    {
+      "id": "sp_16fa20aab0",
+      "name": "岁月静好",
+      "amount": 5,
+      "date": "2026-12-25",
+      "message": null
+    },
     {
       "id": "sp_25f5a9f90d",
       "name": "匿名",
