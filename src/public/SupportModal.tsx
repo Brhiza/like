@@ -18,32 +18,35 @@ interface SupportModalProps {
   onTabChange: (tab: SupportTab) => void;
 }
 
-const SUPPORT_META: Record<
+export const SUPPORT_META: Record<
   SupportTab,
-  { label: string; title: string; image: string; note: string }
+  { label: string; title: string; image: string; note: string; shortNote: string }
 > = {
   reward: {
-    label: '微信赞赏',
+    label: '赞赏',
     title: '微信赞赏',
     image: '/assets/qr-reward.png',
     note: '微信扫一扫 · 赞赏后可录入鸣谢名单',
+    shortNote: '微信扫码 · 录入鸣谢名单',
   },
   charity: {
     label: '一起捐',
     title: '希望工程一起捐',
     image: '/assets/qr-charity.png',
     note: '微信扫一扫 · 加入希望工程一起捐团队',
+    shortNote: '微信扫码 · 加入公益团队',
   },
   wechat: {
-    label: '添加微信',
+    label: '微信',
     title: '添加我的微信',
     image: '/assets/qr-wechat.png',
     note: '交流项目反馈与国内公益线索',
+    shortNote: '反馈建议 · 推荐公益',
   },
 };
 
-const TAB_OPTIONS = [
-  { value: 'reward', label: '微信赞赏' },
+export const SUPPORT_TAB_OPTIONS: Array<{ value: SupportTab; label: string }> = [
+  { value: 'reward', label: '赞赏' },
   { value: 'charity', label: '一起捐' },
   { value: 'wechat', label: '微信' },
 ];
@@ -54,20 +57,21 @@ export function SupportModal({ open, onOpenChange, tab, onTabChange }: SupportMo
   const current = SUPPORT_META[tab];
 
   const body = (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-3.5">
       <OrangeSegmentedTabs
         aria-label="选择支持方式"
         value={tab}
         onValueChange={(v) => onTabChange(v as SupportTab)}
-        options={TAB_OPTIONS}
+        options={SUPPORT_TAB_OPTIONS}
         size="sm"
+        accentSelected
       />
-      <div className="flex w-full flex-col items-center gap-3 rounded-[16px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] p-4">
+      <div className="flex w-full flex-col items-center gap-2.5 rounded-[16px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] p-4">
         <button
           type="button"
           onClick={() => setViewerOpen(true)}
           aria-label={`放大查看${current.title}二维码`}
-          className="orange-press-card group relative flex aspect-square w-full max-w-[236px] items-center justify-center overflow-hidden rounded-[12px] bg-white p-2.5 shadow-sm"
+          className="orange-press-card group relative flex aspect-square w-full max-w-[228px] items-center justify-center overflow-hidden rounded-[12px] bg-white p-2.5 shadow-sm"
         >
           <img
             src={current.image}
@@ -104,7 +108,7 @@ export function SupportModal({ open, onOpenChange, tab, onTabChange }: SupportMo
           side="bottom"
           title="支持与联系"
         >
-          <div className="px-4 pb-6 pt-1">{body}</div>
+          <div className="pt-3">{body}</div>
         </OrangeSheet>
       ) : (
         <OrangeDialog
@@ -114,7 +118,7 @@ export function SupportModal({ open, onOpenChange, tab, onTabChange }: SupportMo
           title="支持与联系"
           hingeStrategy="auto"
         >
-          <div className="px-6 pb-6 pt-1">{body}</div>
+          {body}
         </OrangeDialog>
       )}
 

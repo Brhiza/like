@@ -80,7 +80,7 @@ export function DonationsSection({
               compactColumns={1}
               foldColumns={2}
               desktopColumns={3}
-              ultrawideColumns={3}
+              ultrawideColumns={4}
               gap={10}
               alignToHinge
               masonry

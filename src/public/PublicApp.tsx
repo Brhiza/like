@@ -144,7 +144,7 @@ function PublicShell() {
   const sponsorMetaMap = useMemo(() => buildSponsorMetaMap(sponsors), [sponsors]);
   const topSponsors = useMemo(() => computeTopSponsors(sponsors, 3), [sponsors]);
 
-  const recentLimit = win.formFactor === 'phone' ? 3 : 5;
+  const recentLimit = win.formFactor === 'phone' ? 3 : win.formFactor === 'fold-inner' ? 4 : 5;
 
   const recentDonations = useMemo(
     () =>
@@ -247,6 +247,7 @@ function PublicShell() {
               donationStats={donationStats}
               sponsorStats={sponsorStats}
               sponsorMetaMap={sponsorMetaMap}
+              topSponsors={topSponsors}
               recentDonations={recentDonations}
               recentSponsors={recentSponsors}
               loadingDonations={loadingDonations}
@@ -254,9 +255,15 @@ function PublicShell() {
               onOpenSupport={openSupport}
               onGoDonations={() => selectSection('donations')}
               onGoSponsors={() => selectSection('sponsors')}
+              onGoProjects={() => selectSection('projects')}
               onPreviewDonation={(rec) => {
                 const idx = Math.max(0, recentDonations.findIndex((item) => item.id === rec.id));
                 openViewerForList(recentDonations, idx);
+              }}
+              onPreviewImage={(item) => {
+                setViewerItems([item]);
+                setViewerIndex(0);
+                setViewerOpen(true);
               }}
               onSelectSponsor={setSelectedSponsor}
             />

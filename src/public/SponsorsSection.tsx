@@ -20,6 +20,7 @@ import {
   type TopSponsorItem,
 } from '../lib/format.js';
 import type { SponsorFilterState, SponsorRecord, SponsorSortKey } from '../types/like.js';
+import { TopSponsorsStrip } from './TopSponsorsStrip.js';
 
 interface SponsorsSectionProps {
   sponsors: SponsorRecord[];
@@ -82,62 +83,12 @@ export function SponsorsSection({
       </div>
 
       {/* 特别鸣谢荣耀展区（筛选或搜索时隐藏，让结果优先露面） */}
-      {!error && !loading && !hasActiveFilter && topSponsors.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5 px-0.5 text-[13px] font-semibold text-[var(--like-gold)]">
-            <Crown className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>特别鸣谢</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
-            {topSponsors.map((item, idx) => {
-              const featMeta = metaMap.get(item.featuredRecord.id);
-              const isFirst = idx === 0;
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => onSelectSponsor(item.featuredRecord)}
-                  className={`orange-press-card like-sponsor-hall flex min-w-0 flex-col gap-2 rounded-[var(--orange-radius-card)] px-3 py-2.5 text-left transition-colors ${
-                    isFirst ? 'col-span-2 sm:col-span-1' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="like-num inline-flex items-center gap-1 rounded-full bg-[var(--like-gold-accent)]/18 px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--like-gold)]">
-                      {isFirst && <Crown className="h-3 w-3" aria-hidden="true" />}
-                      #{idx + 1}
-                    </span>
-                    <span className="like-mono text-[10.5px] text-[var(--orange-text-tertiary)]">
-                      {item.count > 1 ? `累计 ${item.count} 次` : featMeta?.serialLabel ?? ''}
-                    </span>
-                  </div>
-                  <div
-                    className={`flex gap-2 ${
-                      isFirst
-                        ? 'items-center justify-between'
-                        : 'flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2'
-                    }`}
-                  >
-                    <div className="flex w-full min-w-0 flex-1 items-center gap-2">
-                      <div className="shrink-0 rounded-full ring-2 ring-[var(--like-gold-accent)]/75">
-                        <OrangeAvatar name={item.name} size="sm" />
-                      </div>
-                      <span className="truncate text-[14px] font-bold text-[var(--orange-text-primary)]">
-                        {item.name}
-                      </span>
-                    </div>
-                    <span
-                      className={`like-num shrink-0 font-bold text-[var(--like-gold)] ${
-                        isFirst ? 'text-[15.5px]' : 'text-[15px] pl-10 sm:pl-0'
-                      }`}
-                    >
-                      ¥{fmtAmount(item.totalAmount)}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+      {!error && !loading && !hasActiveFilter && (
+        <TopSponsorsStrip
+          topSponsors={topSponsors}
+          metaMap={metaMap}
+          onSelectSponsor={onSelectSponsor}
+        />
       )}
 
       {/* 筛选栏（外屏压缩为 2 行：搜索 / 年份+排序并排） */}

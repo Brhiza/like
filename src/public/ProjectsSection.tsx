@@ -10,8 +10,8 @@ export function ProjectsSection() {
       <OrangeAdaptiveColumns
         compactColumns={1}
         foldColumns={2}
-        desktopColumns={2}
-        ultrawideColumns={2}
+        desktopColumns={3}
+        ultrawideColumns={3}
         gap={12}
         alignToHinge
       >

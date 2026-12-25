@@ -12,6 +12,10 @@
   --like-gold-accent: #E5B869;
 }
 
+[data-orange-theme="dark"] .like-cert-thumb {
+  filter: brightness(0.88) contrast(0.98);
+}
+
 @layer base {
   html {
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
@@ -112,5 +116,11 @@
     padding-inline: 28px;
     padding-top: 24px;
     padding-bottom: 36px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .like-page-shell {
+    max-width: 1280px;
   }
 }
