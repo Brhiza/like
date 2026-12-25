@@ -1,4 +1,4 @@
-import { ArrowRight, HeartHandshake, Mail, Users } from 'lucide-react';
+import { ArrowRight, HeartHandshake, MessageCircle, Users } from 'lucide-react';
 import {
   OrangeAdaptiveColumns,
   OrangeAvatar,
@@ -72,50 +72,52 @@ export function OverviewSection({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* 精简抬头卡 */}
-      <OrangeCard className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <img
-            src="/assets/avatar.webp"
-            alt="李柯"
-            width={56}
-            height={56}
-            fetchPriority="high"
-            className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-[var(--orange-card-border)]"
-          />
-          <div className="min-w-0">
+      {/* 抬头卡与关于我 */}
+      <OrangeCard className="flex flex-col gap-3.5 p-4 sm:p-5">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <img
+              src="/assets/avatar.webp"
+              alt="李柯"
+              width={56}
+              height={56}
+              fetchPriority="high"
+              className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-[var(--orange-card-border)]"
+            />
             <h1 className="text-[20px] font-bold leading-tight text-[var(--orange-text-primary)]">
               李柯
             </h1>
-            <p className="mt-1 text-[13px] text-[var(--orange-text-secondary)]">
-              公益档案 · 免费开源项目
-            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <OrangeButton size="sm" onClick={() => onOpenSupport('reward')} className="gap-1.5">
+              <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+              赞赏支持
+            </OrangeButton>
+            <OrangeButton
+              size="sm"
+              variant="secondary"
+              onClick={() => onOpenSupport('charity')}
+              className="gap-1.5"
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              一起捐
+            </OrangeButton>
+            <OrangeButton
+              size="sm"
+              variant="secondary"
+              onClick={() => onOpenSupport('wechat')}
+              className="gap-1.5"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              微信
+            </OrangeButton>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <OrangeButton size="sm" onClick={() => onOpenSupport('reward')} className="gap-1.5">
-            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-            赞赏支持
-          </OrangeButton>
-          <OrangeButton
-            size="sm"
-            variant="secondary"
-            onClick={() => onOpenSupport('charity')}
-            className="gap-1.5"
-          >
-            <Users className="h-4 w-4" aria-hidden="true" />
-            一起捐
-          </OrangeButton>
-          <a
-            href="mailto:brhiza@qq.com"
-            aria-label="发送邮件联系李柯"
-            title="brhiza@qq.com"
-            className="orange-press-button inline-flex h-[var(--orange-control-h-sm)] w-[var(--orange-control-h-sm)] items-center justify-center rounded-[11px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:text-[var(--orange-text-primary)]"
-          >
-            <Mail className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </div>
+        <p className="border-t border-[var(--orange-divider)] pt-3 text-[13px] leading-relaxed text-[var(--orange-text-secondary)]">
+          我是李柯，做一些面向公众免费使用的中文、AI、东方文化及 Android 图标与组件项目，也持续支持国内公益事业（捐赠仅面向国内项目）。欢迎通过微信交流项目反馈，或推荐值得关注的国内公益项目。
+        </p>
       </OrangeCard>
 
       {/* 4 项核心指标 */}
@@ -156,7 +158,7 @@ export function OverviewSection({
         alignToHinge
       >
         <div className="flex h-full min-w-0 flex-col gap-2">
-          <OrangeSectionHeader title="年度公益金额" count="点击年份筛选" />
+          <OrangeSectionHeader title="年度公益金额" />
           <OrangeBarChart
             data={yearBarData}
             unit=" 元"
@@ -167,7 +169,7 @@ export function OverviewSection({
           />
         </div>
         <div className="flex h-full min-w-0 flex-col gap-2">
-          <OrangeSectionHeader title="公益渠道分布" count="点击渠道筛选" />
+          <OrangeSectionHeader title="公益渠道分布" />
           <OrangeDonutChart
             data={channelDonutData}
             centerValue={loadingDonations ? '—' : String(donationStats.count)}

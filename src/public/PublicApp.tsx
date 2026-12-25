@@ -353,9 +353,7 @@ function PublicShell() {
             />
           )}
 
-          {section === 'projects' && (
-            <ProjectsSection onOpenWechat={() => openSupport('wechat')} />
-          )}
+          {section === 'projects' && <ProjectsSection />}
         </div>
       </OrangeAdaptiveScaffold>
 

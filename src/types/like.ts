@@ -40,14 +40,12 @@ export interface SponsorsPayload {
   sponsors: SponsorRecord[];
 }
 
-export type ProjectCategory = '东方术数' | 'Android' | 'AI 工具' | '开源组件';
-
 export interface ProjectItem {
   id: string;
   name: string;
   url: string;
   domain: string;
-  category: ProjectCategory;
+  category: string;
   description: string;
   tags?: string[];
 }

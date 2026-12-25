@@ -1,12 +1,4 @@
-import type { ProjectCategory, ProjectItem } from '../types/like.js';
-
-export const PROJECT_CATEGORIES: Array<'全部' | ProjectCategory> = [
-  '全部',
-  '东方术数',
-  'Android',
-  'AI 工具',
-  '开源组件',
-];
+import type { ProjectItem } from '../types/like.js';
 
 export const PROJECTS: ProjectItem[] = [
   {
@@ -46,15 +38,6 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['奇门', '在线'],
   },
   {
-    id: 'vibebazi',
-    name: 'VibeBazi 八字',
-    url: 'https://bz.sydf.cc',
-    domain: 'bz.sydf.cc',
-    category: '东方术数',
-    description: '专业在线八字排盘与分析',
-    tags: ['八字', 'Web'],
-  },
-  {
     id: 'xushuo',
     name: '叙说',
     url: 'https://xushuo.cc',
@@ -64,15 +47,6 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['角色对话', '中文'],
   },
   {
-    id: 'linguang',
-    name: '灵光',
-    url: 'https://v.sydf.cc',
-    domain: 'v.sydf.cc',
-    category: 'AI 工具',
-    description: 'AI 灵感与视觉工具',
-    tags: ['灵感', '视觉'],
-  },
-  {
     id: 'orange-ui',
     name: '橘子 UI',
     url: 'https://brhiza.github.io/orange-ui/',
@@ -80,23 +54,5 @@ export const PROJECTS: ProjectItem[] = [
     category: '开源组件',
     description: 'Android Compose & Web 折叠屏自适应组件库',
     tags: ['Compose', 'React'],
-  },
-  {
-    id: 'daymark',
-    name: '拾光 Daymark',
-    url: 'https://github.com/Brhiza/daymark',
-    domain: 'github.com/Brhiza/daymark',
-    category: '开源组件',
-    description: '可自托管的订阅、倒数日与提醒工具',
-    tags: ['自托管', '开源'],
-  },
-  {
-    id: 'shuiyin',
-    name: '水印之神',
-    url: 'https://shuiyin.ovo.gs',
-    domain: 'shuiyin.ovo.gs',
-    category: 'AI 工具',
-    description: '纯本地在线图片水印工具',
-    tags: ['图片', '纯本地'],
   },
 ];
