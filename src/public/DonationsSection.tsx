@@ -90,7 +90,7 @@ export function DonationsSection({
               foldColumns={2}
               desktopColumns={3}
               ultrawideColumns={3}
-              gap={12}
+              gap={10}
               alignToHinge
               className="items-start"
             >
@@ -102,49 +102,41 @@ export function DonationsSection({
                     key={rec.id}
                     type="button"
                     onClick={() => onPreviewList(sorted, Math.max(0, flatIdx))}
-                    className="orange-press-card flex min-w-0 flex-col gap-2.5 rounded-[var(--orange-radius-card)] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] p-3.5 text-left transition-colors hover:bg-[var(--orange-card-hover)]/35"
+                    className="orange-press-card flex min-w-0 items-center gap-3 rounded-[var(--orange-radius-card)] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--orange-card-hover)]/35 sm:px-3.5 sm:py-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="like-num shrink-0 text-[12px] text-[var(--orange-text-secondary)]">
-                          {fmtShortDate(rec.date)}
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="min-w-0 text-[14.5px] font-semibold leading-snug text-[var(--orange-text-primary)]">
+                          {rec.project}
+                        </h3>
+                        <span className="like-num shrink-0 text-[15px] font-bold leading-snug text-[var(--orange-text-primary)]">
+                          {rec.amount != null ? `¥${fmtAmount(rec.amount)}` : '物资'}
                         </span>
+                      </div>
+
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] text-[var(--orange-text-secondary)]">
+                        <span className="like-num shrink-0">{fmtShortDate(rec.date)}</span>
                         <OrangeTag tone={CHANNEL_TONE[ch]} size="sm">
                           {CHANNEL_LABELS[ch]}
                         </OrangeTag>
+                        <span className="min-w-0 truncate">{rec.foundation}</span>
                       </div>
-                      <span className="like-num shrink-0 text-[16px] font-bold text-[var(--orange-text-primary)]">
-                        {rec.amount != null ? `¥${fmtAmount(rec.amount)}` : '物资'}
-                      </span>
-                    </div>
 
-                    <div className="min-w-0">
-                      <h3 className="text-[15px] font-semibold leading-snug text-[var(--orange-text-primary)]">
-                        {rec.project}
-                      </h3>
-                      <div className="mt-1 text-[12px] text-[var(--orange-text-secondary)]">
-                        {rec.foundation}
-                      </div>
                       {rec.effect && (
-                        <div className="mt-2 rounded-[10px] bg-[var(--orange-input-surface)] px-2.5 py-1.5 text-[12px] leading-snug text-[var(--orange-text-secondary)]">
+                        <div className="mt-1 rounded-[8px] bg-[var(--orange-input-surface)] px-2 py-1 text-[11.5px] leading-snug text-[var(--orange-text-secondary)]">
                           {rec.effect}
                         </div>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2.5 border-t border-[var(--orange-divider)] pt-2">
-                      <span className="like-mono min-w-0 truncate text-[10px] leading-none text-[var(--orange-text-tertiary)]/80">
-                        {rec.cert_no}
-                      </span>
-                      <img
-                        src={assetUrl(rec.image)}
-                        alt={`${rec.project} 捐赠证书`}
-                        loading="lazy"
-                        width={30}
-                        height={40}
-                        className="h-[40px] w-[30px] shrink-0 rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)] object-cover"
-                      />
-                    </div>
+                    <img
+                      src={assetUrl(rec.image)}
+                      alt={`${rec.project} 捐赠证书`}
+                      loading="lazy"
+                      width={36}
+                      height={48}
+                      className="h-[48px] w-[36px] shrink-0 rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)] object-cover"
+                    />
                   </button>
                 );
               })}

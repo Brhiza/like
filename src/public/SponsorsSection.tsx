@@ -59,23 +59,23 @@ export function SponsorsSection({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-[20px] font-bold text-[var(--orange-text-primary)]">赞赏名单</h1>
-          <div className="like-num mt-0.5 text-[13px] text-[var(--orange-text-secondary)]">
-            {filtered.length} 人次 · 合计 {fmtCurrency(filteredTotal)}
-            {stats.latestDate ? ` · 最近 ${fmtShortDate(stats.latestDate)}` : ''}
-          </div>
+          <OrangeButton size="sm" variant="tonal" onClick={onOpenReward} className="shrink-0 gap-1.5">
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            微信赞赏
+          </OrangeButton>
         </div>
-        <OrangeButton size="sm" variant="tonal" onClick={onOpenReward} className="gap-1.5">
-          <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-          微信赞赏
-        </OrangeButton>
+        <div className="like-num text-[12.5px] text-[var(--orange-text-secondary)]">
+          {filtered.length} 人次 · 合计 {fmtCurrency(filteredTotal)}
+          {stats.latestDate ? ` · 最近 ${fmtShortDate(stats.latestDate)}` : ''}
+        </div>
       </div>
 
       {/* 筛选栏（外屏压缩为 2 行：搜索 / 年份+排序并排） */}
-      <OrangeCard className="p-3 sm:p-3.5">
+      <OrangeCard className="p-2.5 sm:p-3">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_130px_140px_auto]">
           <OrangeSearchBar
             value={filter.q}
@@ -136,14 +136,14 @@ export function SponsorsSection({
           foldColumns={2}
           desktopColumns={3}
           ultrawideColumns={4}
-          gap={12}
+          gap={10}
           alignToHinge
           className="items-start"
         >
           {filtered.map((sp) => (
-            <OrangeCard key={sp.id} className="flex min-w-0 flex-col gap-2.5 p-3.5">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <OrangeCard key={sp.id} className="flex min-w-0 flex-col gap-2 px-3 py-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <OrangeAvatar name={sp.name} size="sm" />
                   <div className="min-w-0">
                     <div className="truncate text-[14px] font-semibold text-[var(--orange-text-primary)]">
@@ -159,7 +159,7 @@ export function SponsorsSection({
                 </OrangeTag>
               </div>
               {sp.message && (
-                <p className="rounded-[10px] bg-[var(--orange-input-surface)] px-2.5 py-2 text-[13px] leading-relaxed text-[var(--orange-text-primary)]">
+                <p className="rounded-[8px] bg-[var(--orange-input-surface)] px-2.5 py-1.5 text-[12.5px] leading-relaxed text-[var(--orange-text-primary)]">
                   {sp.message}
                 </p>
               )}
