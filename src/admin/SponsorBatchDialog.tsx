@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -45,6 +45,7 @@ function sortBatchRows(list: BatchSponsorRow[]): BatchSponsorRow[] {
 
 export function SponsorBatchDialog({ open, onOpenChange, onSaved }: SponsorBatchDialogProps) {
   const { showToast } = useOrangeToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [rows, setRows] = useState<BatchSponsorRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -226,59 +227,102 @@ export function SponsorBatchDialog({ open, onOpenChange, onSaved }: SponsorBatch
         if (!saving) onOpenChange(next);
       }}
       size="xl"
-      title="批量导入赞赏名单"
-      description="最多 50 张截图，自动 2 路并发 AI 识图（截图不会写入仓库）"
+      title="批量导入赞赏"
+      description="最多 50 张，自动 AI 识图（不入库）"
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <OrangeButton variant="secondary" size="sm" disabled={saving} onClick={addBlankRow} className="gap-1">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            添加空行
+        <div className="flex w-full items-center justify-between gap-2">
+          <OrangeButton variant="secondary" size="sm" disabled={saving} onClick={addBlankRow} className="shrink-0 gap-1">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            空行
           </OrangeButton>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-2">
             <OrangeButton variant="secondary" size="sm" disabled={saving} onClick={() => onOpenChange(false)}>
               取消
             </OrangeButton>
             <OrangeButton size="sm" loading={saving} onClick={handleSave}>
-              批量保存（{rows.length}）
+              保存（{rows.length}）
             </OrangeButton>
           </div>
         </div>
       }
     >
-      <div className="flex flex-col gap-3 px-4 pb-5 pt-1 sm:px-6">
+      <div className="flex flex-col gap-2.5">
         {error && <OrangeBannerTip tone="destructive" title={error} />}
-        <OrangeFileDropzone
-          accept="image/*"
-          multiple
-          label="批量选择赞赏截图"
-          description="识别完成后自动按日期降序排列"
-          onFiles={handleFiles}
-        />
 
-        <div className="flex flex-col gap-2.5">
+        {/* 手机端紧凑选图按钮条 */}
+        <div className="sm:hidden">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="sr-only"
+            onChange={(e) => {
+              const files = e.target.files ? Array.from(e.target.files) : [];
+              if (files.length > 0) void handleFiles(files);
+              e.currentTarget.value = '';
+            }}
+          />
+          <OrangeButton
+            size="sm"
+            variant="secondary"
+            disabled={saving}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full gap-1.5"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            批量选择赞赏截图
+          </OrangeButton>
+        </div>
+
+        {/* 平板/桌面端拖拽区 */}
+        <div className="hidden sm:block">
+          <OrangeFileDropzone
+            accept="image/*"
+            multiple
+            label="批量选择赞赏截图"
+            description="识别完成后自动按日期降序排列"
+            onFiles={handleFiles}
+            className="p-4"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
           {rows.map((row, idx) => (
             <div
               key={row.rowId}
-              className="grid grid-cols-1 gap-2.5 rounded-[14px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] p-3 md:grid-cols-[64px_minmax(0,1fr)_auto]"
+              className="flex flex-col gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-card-surface)] p-2.5 md:grid md:grid-cols-[64px_minmax(0,1fr)_auto] md:gap-2.5"
             >
-              <div className="flex items-center gap-2 md:flex-col md:items-start">
-                {row.previewUrl ? (
-                  <img
-                    src={row.previewUrl}
-                    alt={`第 ${idx + 1} 张`}
-                    className="h-14 w-14 rounded-[8px] object-cover"
-                  />
-                ) : (
-                  <div className="flex h-14 w-14 items-center justify-center rounded-[8px] bg-[var(--orange-input-surface)] text-[11px] text-[var(--orange-text-tertiary)]">
-                    手动
-                  </div>
-                )}
-                <OrangeTag tone={row.statusTone} size="sm">
-                  {row.status}
-                </OrangeTag>
+              {/* 手机端顶部横条：缩略图 + 状态 + 删除 */}
+              <div className="flex items-center justify-between gap-2 md:flex-col md:items-start md:justify-start">
+                <div className="flex items-center gap-2 md:flex-col md:items-start">
+                  {row.previewUrl ? (
+                    <img
+                      src={row.previewUrl}
+                      alt={`第 ${idx + 1} 张`}
+                      className="h-9 w-9 rounded-[6px] object-cover md:h-14 md:w-14 md:rounded-[8px]"
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[6px] bg-[var(--orange-input-surface)] text-[10px] text-[var(--orange-text-tertiary)] md:h-14 md:w-14 md:rounded-[8px] md:text-[11px]">
+                      手动
+                    </div>
+                  )}
+                  <OrangeTag tone={row.statusTone} size="sm">
+                    {row.status}
+                  </OrangeTag>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`移除第 ${idx + 1} 行`}
+                  disabled={saving}
+                  onClick={() => removeRow(row.rowId)}
+                  className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)] md:hidden"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
                 <OrangeTextField
                   size="xs"
                   placeholder="昵称（默认匿名）"
@@ -307,7 +351,7 @@ export function SponsorBatchDialog({ open, onOpenChange, onSaved }: SponsorBatch
                 />
               </div>
 
-              <div className="flex items-center justify-end">
+              <div className="hidden items-center justify-end md:flex">
                 <button
                   type="button"
                   aria-label={`移除第 ${idx + 1} 行`}

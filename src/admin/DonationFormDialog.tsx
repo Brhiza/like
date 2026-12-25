@@ -1,5 +1,5 @@
-import { useEffect, useState, type ClipboardEvent } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { Sparkles, Upload } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -42,6 +42,7 @@ export function DonationFormDialog({
   onSaved,
 }: DonationFormDialogProps) {
   const { showToast } = useOrangeToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('李柯');
   const [project, setProject] = useState('');
   const [foundation, setFoundation] = useState('');
@@ -214,8 +215,7 @@ export function DonationFormDialog({
         if (!saving) onOpenChange(next);
       }}
       size="lg"
-      title={editing ? '编辑公益记录' : '新增公益记录'}
-      description="支持拖拽选图或 Ctrl/⌘+V 直接粘贴证书截图"
+      title={editing ? '编辑公益' : '新增公益'}
       footer={
         <div className="flex justify-end gap-2">
           <OrangeButton
@@ -232,12 +232,58 @@ export function DonationFormDialog({
         </div>
       }
     >
-      <div className="flex flex-col gap-4 px-4 pb-5 pt-1 sm:px-6" onPaste={handlePaste}>
+      <div className="flex flex-col gap-2.5" onPaste={handlePaste}>
         {error && <OrangeBannerTip tone="destructive" title={error} />}
         {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
-          <div className="flex flex-col gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-4">
+          {/* 手机/窄屏单行紧凑选图 + AI 识别条 */}
+          <div className="flex items-center gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]/60 p-2 md:hidden">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleFilePicked(f);
+                e.currentTarget.value = '';
+              }}
+            />
+            {displayImg && (
+              <img
+                src={displayImg}
+                alt="证书预览"
+                className="h-11 w-9 shrink-0 rounded-[6px] border border-[var(--orange-card-border)] object-cover"
+              />
+            )}
+            <OrangeButton
+              size="sm"
+              variant="secondary"
+              disabled={aiBusy || saving}
+              onClick={() => fileInputRef.current?.click()}
+              className="min-w-0 flex-1 gap-1.5"
+            >
+              <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {selectedFile ? `${fmtSize(selectedFile.size)}` : '选择证书'}
+              </span>
+            </OrangeButton>
+            <OrangeButton
+              size="sm"
+              variant="secondary"
+              disabled={!selectedFile || aiBusy || saving}
+              loading={aiBusy}
+              onClick={handleAiExtract}
+              className="shrink-0 gap-1"
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              AI 识图
+            </OrangeButton>
+          </div>
+
+          {/* 桌面端竖排拖拽区 */}
+          <div className="hidden flex-col gap-2.5 md:flex">
             {displayImg && (
               <img
                 src={displayImg}
@@ -267,7 +313,7 @@ export function DonationFormDialog({
             </OrangeButton>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <OrangeField label="捐赠人" required>
               <OrangeTextField value={name} onChange={setName} size="sm" />
             </OrangeField>
@@ -279,10 +325,10 @@ export function DonationFormDialog({
                 options={CHANNEL_OPTIONS}
               />
             </OrangeField>
-            <OrangeField label="公益项目" required className="sm:col-span-2">
+            <OrangeField label="公益项目" required className="col-span-2">
               <OrangeTextField value={project} onChange={setProject} size="sm" />
             </OrangeField>
-            <OrangeField label="基金会" required className="sm:col-span-2">
+            <OrangeField label="基金会" required className="col-span-2">
               <OrangeTextField
                 value={foundation}
                 onChange={setFoundation}
@@ -295,7 +341,7 @@ export function DonationFormDialog({
                 ))}
               </datalist>
             </OrangeField>
-            <OrangeField label="捐赠金额（元，实物可留空）">
+            <OrangeField label="金额（实物留空）">
               <OrangeTextField
                 type="number"
                 step="0.01"
@@ -305,13 +351,13 @@ export function DonationFormDialog({
                 placeholder="例如 1000"
               />
             </OrangeField>
-            <OrangeField label="捐赠日期" required>
+            <OrangeField label="日期" required>
               <OrangeTextField type="date" value={date} onChange={setDate} size="sm" />
             </OrangeField>
-            <OrangeField label="证书编号" required>
+            <OrangeField label="证书编号" required className="col-span-2">
               <OrangeTextField value={certNo} onChange={setCertNo} size="sm" />
             </OrangeField>
-            <OrangeField label="助力效应（选填）">
+            <OrangeField label="助力效应（选填）" className="col-span-2">
               <OrangeTextField
                 value={effect}
                 onChange={setEffect}
@@ -320,7 +366,7 @@ export function DonationFormDialog({
               />
             </OrangeField>
             {imagePath && !selectedFile && (
-              <OrangeField label="当前图片路径" className="sm:col-span-2">
+              <OrangeField label="当前图片路径" className="col-span-2">
                 <OrangeTextField value={imagePath} onChange={setImagePath} size="sm" />
               </OrangeField>
             )}

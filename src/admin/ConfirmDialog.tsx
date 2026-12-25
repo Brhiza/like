@@ -49,9 +49,9 @@ export function ConfirmDialog({
         </div>
       }
     >
-      <div className="px-6 py-1 text-[13px] text-[var(--orange-text-secondary)]">
+      <p className="text-[13px] text-[var(--orange-text-secondary)]">
         此操作将直接提交至 GitHub 仓库，触发 Cloudflare Pages 重新构建。
-      </div>
+      </p>
     </OrangeDialog>
   );
 }

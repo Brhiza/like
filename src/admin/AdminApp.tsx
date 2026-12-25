@@ -20,13 +20,7 @@ import {
   OrangeTooltipProvider,
   useOrangeWindow,
   type OrangeNavItem,
-  type OrangeThemeMode,
 } from 'orange-ui-web';
-import {
-  ThemeToggle,
-  readStoredThemeMode,
-  writeStoredThemeMode,
-} from '../components/ThemeToggle.js';
 import type { DonationsPayload, SponsorsPayload } from '../types/like.js';
 import { checkAuth, fetchDonations, fetchSponsors, login, logout } from './api.js';
 import { DonationsAdmin } from './DonationsAdmin.js';
@@ -113,21 +107,18 @@ function AdminShell() {
   if (!authed) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-4">
-        <OrangeCard className="w-full max-w-[380px] p-6">
-          <div className="mb-5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--orange-primary)]/12 text-[var(--orange-primary)]">
-                <Lock className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h1 className="text-[18px] font-bold text-[var(--orange-text-primary)]">管理面板</h1>
-                <p className="text-[12px] text-[var(--orange-text-secondary)]">李柯的公益记录</p>
-              </div>
+        <OrangeCard className="w-full max-w-[360px] p-5">
+          <div className="mb-4 flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--orange-primary)]/12 text-[var(--orange-primary)]">
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </div>
-            <ThemeToggle compact />
+            <div>
+              <h1 className="text-[17px] font-bold text-[var(--orange-text-primary)]">管理面板</h1>
+              <p className="text-[12px] text-[var(--orange-text-secondary)]">李柯的公益记录</p>
+            </div>
           </div>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
+          <form onSubmit={handleLogin} className="flex flex-col gap-3">
             {authError && <OrangeBannerTip tone="destructive" title={authError} />}
             <OrangeField label="管理员密码" required>
               <OrangeTextField
@@ -144,7 +135,7 @@ function AdminShell() {
             </OrangeButton>
           </form>
 
-          <div className="mt-5 border-t border-[var(--orange-divider)] pt-4 text-center">
+          <div className="mt-4 border-t border-[var(--orange-divider)] pt-3 text-center">
             <a
               href="/"
               className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--orange-text-secondary)] hover:text-[var(--orange-primary)]"
@@ -187,35 +178,32 @@ function AdminShell() {
         </div>
       }
       sidebarFooter={
-        <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-1.5">
           <a
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="orange-press-button inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--orange-button-gray-fill)] px-3 text-[13px] font-medium text-[var(--orange-button-gray-text)] hover:bg-[var(--orange-button-gray-hover)]"
+            className="orange-press-button inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--orange-button-gray-fill)] px-2.5 text-[13px] font-medium text-[var(--orange-button-gray-text)] hover:bg-[var(--orange-button-gray-hover)]"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             查看公开页
           </a>
-          <div className="flex items-center gap-1.5">
-            <ThemeToggle className="orange-press-button inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--orange-button-gray-fill)] px-2 text-[12px] font-medium text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-hover)]" />
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="退出登录"
-              title="退出登录"
-              className="orange-press-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="退出登录"
+            title="退出登录"
+            className="orange-press-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       }
     >
-      <div className="like-page-shell">
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-[20px] font-bold text-[var(--orange-text-primary)]">
-            {tab === 'donations' ? '公益记录管理' : '赞赏名单管理'}
+      <div className="like-page-shell !pt-3 sm:!pt-5 lg:!pt-6">
+        <header className="mb-2.5 flex items-center justify-between gap-2 sm:mb-3.5">
+          <h1 className="text-[17px] font-bold text-[var(--orange-text-primary)] sm:text-[20px]">
+            {tab === 'donations' ? '公益记录' : '赞赏名单'}
           </h1>
           {showCompactHeader && (
             <div className="flex items-center gap-1.5">
@@ -224,16 +212,17 @@ function AdminShell() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="查看公开页"
-                className="orange-press-button inline-flex h-[var(--orange-control-h-sm)] w-[var(--orange-control-h-sm)] items-center justify-center rounded-[11px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)]"
+                title="查看公开页"
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[9px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)]"
               >
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
-              <ThemeToggle compact />
               <button
                 type="button"
                 onClick={handleLogout}
                 aria-label="退出登录"
-                className="orange-press-button inline-flex h-[var(--orange-control-h-sm)] w-[var(--orange-control-h-sm)] items-center justify-center rounded-[11px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:text-[var(--orange-destructive)]"
+                title="退出登录"
+                className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[9px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:text-[var(--orange-destructive)]"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -252,19 +241,8 @@ function AdminShell() {
 }
 
 export function AdminApp() {
-  const [mode, setMode] = useState<OrangeThemeMode>(readStoredThemeMode);
-
-  const handleModeChange = useCallback((next: OrangeThemeMode) => {
-    setMode(next);
-    writeStoredThemeMode(next);
-  }, []);
-
   return (
-    <OrangeThemeProvider
-      mode={mode}
-      onModeChange={handleModeChange}
-      defaultSeedColor="#E07A3C"
-    >
+    <OrangeThemeProvider defaultMode="system" defaultSeedColor="#E07A3C">
       <OrangeTooltipProvider>
         <OrangeToastProvider>
           <AdminShell />
