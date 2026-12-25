@@ -138,7 +138,11 @@ export function SponsorsSection({
           ultrawideColumns={4}
           gap={10}
           alignToHinge
-          className="items-start"
+          masonry
+          getItemWeight={(idx) => {
+            const msg = filtered[idx]?.message;
+            return msg ? 1.65 + Math.min(2.2, msg.length / 26) : 1;
+          }}
         >
           {filtered.map((sp) => (
             <OrangeCard key={sp.id} className="flex min-w-0 flex-col gap-2 px-3 py-2.5">

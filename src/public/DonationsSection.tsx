@@ -92,7 +92,8 @@ export function DonationsSection({
               ultrawideColumns={3}
               gap={10}
               alignToHinge
-              className="items-start"
+              masonry
+              getItemWeight={(idx) => (group.items[idx]?.effect ? 1.4 : 1)}
             >
               {group.items.map((rec) => {
                 const ch = inferChannel(rec.image);
