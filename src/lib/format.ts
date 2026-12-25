@@ -1,6 +1,5 @@
 import type {
   ChannelKey,
-  DonationFilterState,
   DonationRecord,
   SponsorFilterState,
   SponsorRecord,
@@ -12,21 +11,11 @@ export const CHANNEL_LABELS: Record<ChannelKey, string> = {
   other: '其他渠道',
 };
 
-export const CHANNEL_COLORS: Record<ChannelKey, string> = {
-  txgy: '#E07A3C',
-  xwgc: '#12B85A',
-  other: '#0F77FF',
-};
-
 export function inferChannel(imagePath?: string | null): ChannelKey {
   if (!imagePath) return 'other';
   if (imagePath.includes('/txgy/')) return 'txgy';
   if (imagePath.includes('/xwgc/')) return 'xwgc';
   return 'other';
-}
-
-export function channelLabel(imagePath?: string | null): string {
-  return CHANNEL_LABELS[inferChannel(imagePath)];
 }
 
 export function fmtAmount(n: number | null | undefined, options?: { fixed?: boolean }): string {
@@ -75,20 +64,6 @@ export function assetUrl(relPath: string): string {
   return relPath.startsWith('/') ? relPath : `/${relPath}`;
 }
 
-export interface DonationYearSummary {
-  year: string;
-  amount: number;
-  count: number;
-}
-
-export interface DonationChannelSummary {
-  channel: ChannelKey;
-  label: string;
-  amount: number;
-  count: number;
-  color: string;
-}
-
 export interface DonationStats {
   totalAmount: number;
   count: number;
@@ -96,9 +71,6 @@ export interface DonationStats {
   foundationCount: number;
   years: string[];
   yearSpanText: string;
-  yearSeries: DonationYearSummary[];
-  channelSeries: DonationChannelSummary[];
-  foundations: string[];
   latestDate: string | null;
 }
 
@@ -106,12 +78,7 @@ export function computeDonationStats(records: DonationRecord[]): DonationStats {
   let totalAmount = 0;
   const projectSet = new Set<string>();
   const foundationSet = new Set<string>();
-  const yearMap = new Map<string, { amount: number; count: number }>();
-  const channelMap = new Map<ChannelKey, { amount: number; count: number }>([
-    ['txgy', { amount: 0, count: 0 }],
-    ['xwgc', { amount: 0, count: 0 }],
-    ['other', { amount: 0, count: 0 }],
-  ]);
+  const yearSet = new Set<string>();
 
   let latestDate: string | null = null;
   for (const r of records) {
@@ -122,43 +89,10 @@ export function computeDonationStats(records: DonationRecord[]): DonationStats {
     if (r.date && (!latestDate || r.date > latestDate)) latestDate = r.date;
 
     const year = r.date?.slice(0, 4);
-    if (year && /^\d{4}$/.test(year)) {
-      const entry = yearMap.get(year) ?? { amount: 0, count: 0 };
-      entry.amount += amt;
-      entry.count += 1;
-      yearMap.set(year, entry);
-    }
-
-    const ch = inferChannel(r.image);
-    const chEntry = channelMap.get(ch)!;
-    chEntry.amount += amt;
-    chEntry.count += 1;
+    if (year && /^\d{4}$/.test(year)) yearSet.add(year);
   }
 
-  const yearsAsc = [...yearMap.keys()].sort((a, b) => a.localeCompare(b));
-  const yearsDesc = [...yearsAsc].reverse();
-  const yearSeries = yearsAsc.map((year) => {
-    const entry = yearMap.get(year)!;
-    return {
-      year,
-      amount: Number(entry.amount.toFixed(2)),
-      count: entry.count,
-    };
-  });
-
-  const channelSeries: DonationChannelSummary[] = (['txgy', 'xwgc', 'other'] as ChannelKey[])
-    .map((channel) => {
-      const entry = channelMap.get(channel)!;
-      return {
-        channel,
-        label: CHANNEL_LABELS[channel],
-        amount: Number(entry.amount.toFixed(2)),
-        count: entry.count,
-        color: CHANNEL_COLORS[channel],
-      };
-    })
-    .filter((item) => item.count > 0 || item.amount > 0);
-
+  const yearsAsc = [...yearSet].sort((a, b) => a.localeCompare(b));
   const yearSpanText =
     yearsAsc.length === 0
       ? '—'
@@ -171,11 +105,8 @@ export function computeDonationStats(records: DonationRecord[]): DonationStats {
     count: records.length,
     projectCount: projectSet.size,
     foundationCount: foundationSet.size,
-    years: yearsDesc,
+    years: [...yearsAsc].reverse(),
     yearSpanText,
-    yearSeries,
-    channelSeries,
-    foundations: [...foundationSet].sort((a, b) => a.localeCompare(b, 'zh-CN')),
     latestDate,
   };
 }
@@ -185,63 +116,28 @@ export interface SponsorStats {
   count: number;
   latestDate: string | null;
   years: string[];
-  yearSeries: DonationYearSummary[];
 }
 
 export function computeSponsorStats(sponsors: SponsorRecord[]): SponsorStats {
   let totalAmount = 0;
   let latestDate: string | null = null;
-  const yearMap = new Map<string, { amount: number; count: number }>();
+  const yearSet = new Set<string>();
 
   for (const s of sponsors) {
     const amt = Number.isFinite(Number(s.amount)) ? Number(s.amount) : 0;
     totalAmount += amt;
     if (s.date && (!latestDate || s.date > latestDate)) latestDate = s.date;
     const year = s.date?.slice(0, 4);
-    if (year && /^\d{4}$/.test(year)) {
-      const entry = yearMap.get(year) ?? { amount: 0, count: 0 };
-      entry.amount += amt;
-      entry.count += 1;
-      yearMap.set(year, entry);
-    }
+    if (year && /^\d{4}$/.test(year)) yearSet.add(year);
   }
 
-  const yearsAsc = [...yearMap.keys()].sort((a, b) => a.localeCompare(b));
+  const yearsAsc = [...yearSet].sort((a, b) => a.localeCompare(b));
   return {
     totalAmount: Number(totalAmount.toFixed(2)),
     count: sponsors.length,
     latestDate,
     years: [...yearsAsc].reverse(),
-    yearSeries: yearsAsc.map((year) => {
-      const entry = yearMap.get(year)!;
-      return { year, amount: Number(entry.amount.toFixed(2)), count: entry.count };
-    }),
   };
-}
-
-export function filterDonations(
-  records: DonationRecord[],
-  filter: DonationFilterState,
-): DonationRecord[] {
-  const q = filter.q.trim().toLowerCase();
-  return records
-    .filter((r) => {
-      if (filter.year && !r.date?.startsWith(filter.year)) return false;
-      if (filter.channel && inferChannel(r.image) !== filter.channel) return false;
-      if (filter.foundation && r.foundation !== filter.foundation) return false;
-      if (q) {
-        const hay = [r.project, r.foundation, r.cert_no, r.name, r.effect]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (a.date !== b.date) return (b.date || '').localeCompare(a.date || '');
-      return String(b.cert_no || '').localeCompare(String(a.cert_no || ''));
-    });
 }
 
 export function groupDonationsByYear(

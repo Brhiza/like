@@ -3,7 +3,6 @@ import {
   computeDonationStats,
   computeSponsorStats,
   filterAndSortSponsors,
-  filterDonations,
   fmtAmount,
   fmtCurrency,
   fmtDate,
@@ -84,7 +83,7 @@ describe('format helpers', () => {
   });
 });
 
-describe('donation stats & filters', () => {
+describe('donation stats & grouping', () => {
   it('computes donation stats accurately', () => {
     const stats = computeDonationStats(sampleDonations);
     expect(stats.totalAmount).toBe(6200.5);
@@ -93,27 +92,10 @@ describe('donation stats & filters', () => {
     expect(stats.foundationCount).toBe(3);
     expect(stats.yearSpanText).toBe('2025–2026');
     expect(stats.years).toEqual(['2026', '2025']);
-    expect(stats.yearSeries).toEqual([
-      { year: '2025', amount: 200.5, count: 2 },
-      { year: '2026', amount: 6000, count: 2 },
-    ]);
-    expect(stats.channelSeries.map((c) => c.channel)).toEqual(['txgy', 'xwgc', 'other']);
-  });
-
-  it('filters donations by year, channel, foundation and query', () => {
-    expect(
-      filterDonations(sampleDonations, { q: '', year: '2026', channel: '', foundation: '' }).map((r) => r.id),
-    ).toEqual(['c2', 'c1']);
-    expect(
-      filterDonations(sampleDonations, { q: '', year: '', channel: 'txgy', foundation: '' }).map((r) => r.id),
-    ).toEqual(['c3', 'c4']);
-    expect(
-      filterDonations(sampleDonations, { q: '图书', year: '', channel: '', foundation: '' }).map((r) => r.id),
-    ).toEqual(['c4']);
   });
 
   it('groups donations by year descending with subtotals', () => {
-    const groups = groupDonationsByYear(filterDonations(sampleDonations, { q: '', year: '', channel: '', foundation: '' }));
+    const groups = groupDonationsByYear(sampleDonations);
     expect(groups.map((g) => ({ year: g.year, total: g.totalAmount, count: g.items.length }))).toEqual([
       { year: '2026', total: 6000, count: 2 },
       { year: '2025', total: 200.5, count: 2 },

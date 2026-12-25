@@ -76,13 +76,6 @@ export interface AiSponsorResult {
 
 export type SponsorSortKey = 'date-desc' | 'date-asc' | 'amount-desc' | 'amount-asc';
 
-export interface DonationFilterState {
-  q: string;
-  year: string;
-  channel: '' | ChannelKey;
-  foundation: string;
-}
-
 export interface SponsorFilterState {
   q: string;
   year: string;

@@ -33,8 +33,6 @@ import {
   fmtDate,
 } from '../lib/format.js';
 import type {
-  ChannelKey,
-  DonationFilterState,
   DonationRecord,
   DonationsPayload,
   SponsorFilterState,
@@ -67,12 +65,6 @@ function PublicShell() {
   const [donationError, setDonationError] = useState<string | null>(null);
   const [sponsorError, setSponsorError] = useState<string | null>(null);
 
-  const [donationFilter, setDonationFilter] = useState<DonationFilterState>({
-    q: '',
-    year: '',
-    channel: '',
-    foundation: '',
-  });
   const [sponsorFilter, setSponsorFilter] = useState<SponsorFilterState>({
     q: '',
     year: '',
@@ -312,14 +304,6 @@ function PublicShell() {
               loadingDonations={loadingDonations}
               loadingSponsors={loadingSponsors}
               onOpenSupport={openSupport}
-              onSelectDonationYear={(year) => {
-                setDonationFilter({ q: '', year, channel: '', foundation: '' });
-                selectSection('donations');
-              }}
-              onSelectDonationChannel={(channel: ChannelKey) => {
-                setDonationFilter({ q: '', year: '', channel, foundation: '' });
-                selectSection('donations');
-              }}
               onGoDonations={() => selectSection('donations')}
               onGoSponsors={() => selectSection('sponsors')}
               onPreviewDonation={(rec) => {
@@ -332,9 +316,6 @@ function PublicShell() {
           {section === 'donations' && (
             <DonationsSection
               records={donations}
-              stats={donationStats}
-              filter={donationFilter}
-              onFilterChange={setDonationFilter}
               loading={loadingDonations}
               error={donationError}
               onPreviewList={openViewerForList}

@@ -2,10 +2,8 @@ import { ArrowRight, HeartHandshake, MessageCircle, Users } from 'lucide-react';
 import {
   OrangeAdaptiveColumns,
   OrangeAvatar,
-  OrangeBarChart,
   OrangeButton,
   OrangeCard,
-  OrangeDonutChart,
   OrangeMetricCard,
   OrangeSectionHeader,
   OrangeTag,
@@ -19,7 +17,7 @@ import {
   type DonationStats,
   type SponsorStats,
 } from '../lib/format.js';
-import type { ChannelKey, DonationRecord, SponsorRecord } from '../types/like.js';
+import type { DonationRecord, SponsorRecord } from '../types/like.js';
 import type { SupportTab } from './SupportModal.js';
 
 interface OverviewSectionProps {
@@ -30,8 +28,6 @@ interface OverviewSectionProps {
   loadingDonations: boolean;
   loadingSponsors: boolean;
   onOpenSupport: (tab: SupportTab) => void;
-  onSelectDonationYear: (year: string) => void;
-  onSelectDonationChannel: (channel: ChannelKey) => void;
   onGoDonations: () => void;
   onGoSponsors: () => void;
   onPreviewDonation: (record: DonationRecord) => void;
@@ -51,25 +47,10 @@ export function OverviewSection({
   loadingDonations,
   loadingSponsors,
   onOpenSupport,
-  onSelectDonationYear,
-  onSelectDonationChannel,
   onGoDonations,
   onGoSponsors,
   onPreviewDonation,
 }: OverviewSectionProps) {
-  const yearBarData = donationStats.yearSeries.map((item) => ({
-    id: item.year,
-    label: item.year,
-    value: Math.round(item.amount),
-  }));
-
-  const channelDonutData = donationStats.channelSeries.map((item) => ({
-    id: item.channel,
-    label: item.label,
-    value: Math.round(item.amount),
-    color: item.color,
-  }));
-
   return (
     <div className="flex flex-col gap-5">
       {/* 抬头卡与关于我 */}
@@ -146,40 +127,6 @@ export function OverviewSection({
           value={loadingDonations ? '—' : donationStats.yearSpanText}
           delta={loadingDonations ? undefined : `${donationStats.years.length} 个年度`}
         />
-      </OrangeAdaptiveColumns>
-
-      {/* 双栏统计图 */}
-      <OrangeAdaptiveColumns
-        compactColumns={1}
-        foldColumns={2}
-        desktopColumns={2}
-        ultrawideColumns={2}
-        gap={12}
-        alignToHinge
-      >
-        <div className="flex h-full min-w-0 flex-col gap-2">
-          <OrangeSectionHeader title="年度公益金额" />
-          <OrangeBarChart
-            data={yearBarData}
-            unit=" 元"
-            height={176}
-            aria-label="年度公益捐赠金额柱状图"
-            onSelect={(datum) => onSelectDonationYear(datum.id)}
-            className="flex-1"
-          />
-        </div>
-        <div className="flex h-full min-w-0 flex-col gap-2">
-          <OrangeSectionHeader title="公益渠道分布" />
-          <OrangeDonutChart
-            data={channelDonutData}
-            centerValue={loadingDonations ? '—' : String(donationStats.count)}
-            centerLabel="份证书"
-            size={140}
-            aria-label="公益捐赠渠道占比环形图"
-            onSelect={(seg) => onSelectDonationChannel(seg.id as ChannelKey)}
-            className="flex-1 items-center"
-          />
-        </div>
       </OrangeAdaptiveColumns>
 
       {/* 最新动态双栏速览（各 5 条，等高齐平） */}
