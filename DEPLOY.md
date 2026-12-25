@@ -46,9 +46,10 @@ git push -u origin main
 1. 登录 <https://dash.cloudflare.com/> → Workers & Pages → Create → Pages → **Connect to Git**。
 2. 授权并选择 `like` 仓库，分支 `main`。
 3. 构建设置：
-   - Framework preset: **None**
-   - Build command: 留空
-   - Build output directory: `/` （默认）
+   - Framework preset: **None**（或 Vite）
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Node 版本：由根目录 `.node-version`（`22`）指定；根目录 `.npmrc` 包含 `allow-remote=root` 用于拉取 `orange-ui-web` Release 包。
 4. **Environment variables**（Settings → Environment variables，把变量加到 **Production** 和 **Preview** 两个环境）：
 
 | 变量名               | 必填 | 说明                                             |
@@ -85,18 +86,17 @@ git push -u origin main
 
 ## 五、本地预览
 
-最小预览（仅静态展示页，不含管理面板）：
+前端开发（自动挂载根目录 `data/` 与 `images/`）：
 
 ```bash
-cd /Users/baizhu/Documents/GitHub/like
-python3 -m http.server 8000
-# 访问 http://127.0.0.1:8000/
+npm install
+npm run dev
 ```
 
-完整预览（含 Functions），需要 [Wrangler](https://developers.cloudflare.com/workers/wrangler/install-and-update/)：
+完整预览（含 Functions），先构建 `dist/` 再启动 Wrangler：
 
 ```bash
-npm i -g wrangler
+npm run build
 # 准备 .dev.vars（仅本地用，不要 commit）
 cat > .dev.vars <<EOF
 GITHUB_TOKEN=ghp_xxx
@@ -110,7 +110,7 @@ OPENAI_MODEL=gpt-4.1-mini
 OPENAI_BASE_URL=https://api.openai.com/v1
 EOF
 
-wrangler pages dev . --port 8788
+wrangler pages dev dist --port 8788
 # 访问 http://127.0.0.1:8788/
 ```
 

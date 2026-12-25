@@ -13,3 +13,6 @@
 
 # Node deps if you ever pull in tooling
 node_modules/
+
+# Build output
+dist/
