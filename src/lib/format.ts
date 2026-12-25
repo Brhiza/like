@@ -1,28 +1,118 @@
 import type {
-  ChannelKey,
   DonationRecord,
   SponsorFilterState,
   SponsorRecord,
 } from '../types/like.js';
 
-export const CHANNEL_LABELS: Record<ChannelKey, string> = {
-  txgy: '腾讯公益',
-  xwgc: '希望工程',
-  other: '其他渠道',
-};
+export type SponsorTier = 'hall' | 'star' | 'warm' | 'kind';
 
-export function inferChannel(imagePath?: string | null): ChannelKey {
-  if (!imagePath) return 'other';
-  if (imagePath.includes('/txgy/')) return 'txgy';
-  if (imagePath.includes('/xwgc/')) return 'xwgc';
-  return 'other';
+export interface SponsorMeta {
+  serial: number;
+  serialLabel: string;
+  tier: SponsorTier;
+  supportCount: number;
+  cumulativeAmount: number;
+}
+
+export interface TopSponsorItem {
+  name: string;
+  totalAmount: number;
+  count: number;
+  latestDate: string;
+  featuredRecord: SponsorRecord;
+}
+
+export function getSponsorTier(amount: number): SponsorTier {
+  const num = Number(amount) || 0;
+  if (num >= 1000) return 'hall';
+  if (num >= 100) return 'star';
+  if (num >= 20) return 'warm';
+  return 'kind';
+}
+
+export function buildSponsorMetaMap(sponsors: SponsorRecord[]): Map<string, SponsorMeta> {
+  const asc = [...sponsors].sort((a, b) => {
+    const da = a.date || '';
+    const db = b.date || '';
+    if (da !== db) return da.localeCompare(db);
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  });
+
+  const nameAgg = new Map<string, { count: number; total: number }>();
+  for (const s of asc) {
+    const name = (s.name || '').trim();
+    if (!name || name === '匿名') continue;
+    const prev = nameAgg.get(name) ?? { count: 0, total: 0 };
+    prev.count += 1;
+    prev.total += Number.isFinite(Number(s.amount)) ? Number(s.amount) : 0;
+    nameAgg.set(name, prev);
+  }
+
+  const map = new Map<string, SponsorMeta>();
+  asc.forEach((s, idx) => {
+    const serial = idx + 1;
+    const amt = Number.isFinite(Number(s.amount)) ? Number(s.amount) : 0;
+    const name = (s.name || '').trim();
+    const isNamed = Boolean(name && name !== '匿名');
+    const agg = isNamed ? nameAgg.get(name) : undefined;
+    map.set(s.id, {
+      serial,
+      serialLabel: `No.${String(serial).padStart(3, '0')}`,
+      tier: getSponsorTier(amt),
+      supportCount: agg ? agg.count : 1,
+      cumulativeAmount: Number((agg ? agg.total : amt).toFixed(2)),
+    });
+  });
+
+  return map;
+}
+
+export function computeTopSponsors(sponsors: SponsorRecord[], limit = 3): TopSponsorItem[] {
+  const buckets = new Map<string, TopSponsorItem>();
+  for (const s of sponsors) {
+    const name = (s.name || '').trim();
+    if (!name || name === '匿名') continue;
+    const amt = Number.isFinite(Number(s.amount)) ? Number(s.amount) : 0;
+    const date = s.date || '';
+    const existing = buckets.get(name);
+    if (!existing) {
+      buckets.set(name, {
+        name,
+        totalAmount: amt,
+        count: 1,
+        latestDate: date,
+        featuredRecord: s,
+      });
+    } else {
+      existing.totalAmount += amt;
+      existing.count += 1;
+      if (date > existing.latestDate) existing.latestDate = date;
+      const featAmt = Number.isFinite(Number(existing.featuredRecord.amount))
+        ? Number(existing.featuredRecord.amount)
+        : 0;
+      if (amt > featAmt || (amt === featAmt && date > (existing.featuredRecord.date || ''))) {
+        existing.featuredRecord = s;
+      }
+    }
+  }
+
+  return [...buckets.values()]
+    .map((item) => ({ ...item, totalAmount: Number(item.totalAmount.toFixed(2)) }))
+    .sort((a, b) => {
+      if (b.totalAmount !== a.totalAmount) return b.totalAmount - a.totalAmount;
+      return b.latestDate.localeCompare(a.latestDate);
+    })
+    .slice(0, limit);
 }
 
 export function fmtAmount(n: number | null | undefined, options?: { fixed?: boolean }): string {
   if (n == null || !Number.isFinite(Number(n))) return '—';
   const num = Number(n);
-  return num.toLocaleString('zh-CN', {
-    minimumFractionDigits: options?.fixed ? 2 : 0,
+  const rounded = Math.round(num * 100) / 100;
+  const isInt = Math.abs(rounded - Math.round(rounded)) < 1e-9;
+  const minDigits = options?.fixed || !isInt ? 2 : 0;
+  return rounded.toLocaleString('zh-CN', {
+    minimumFractionDigits: minDigits,
     maximumFractionDigits: 2,
   });
 }

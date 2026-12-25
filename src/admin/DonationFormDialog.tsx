@@ -6,18 +6,17 @@ import {
   OrangeDialog,
   OrangeField,
   OrangeFileDropzone,
-  OrangeSelect,
   OrangeTextField,
   useOrangeToast,
 } from 'orange-ui-web';
-import { assetUrl, CHANNEL_LABELS, inferChannel } from '../lib/format.js';
+import { assetUrl } from '../lib/format.js';
 import {
   compressImage,
   extractClipboardImage,
   fileToBase64,
   fmtSize,
 } from '../lib/image.js';
-import type { ChannelKey, DonationRecord } from '../types/like.js';
+import type { DonationRecord } from '../types/like.js';
 import { aiExtractDonation, saveDonation, uploadImage } from './api.js';
 
 interface DonationFormDialogProps {
@@ -27,12 +26,6 @@ interface DonationFormDialogProps {
   foundations: string[];
   onSaved: () => Promise<void> | void;
 }
-
-const CHANNEL_OPTIONS = [
-  { value: 'txgy', label: CHANNEL_LABELS.txgy },
-  { value: 'xwgc', label: CHANNEL_LABELS.xwgc },
-  { value: 'other', label: CHANNEL_LABELS.other },
-];
 
 export function DonationFormDialog({
   open,
@@ -46,7 +39,6 @@ export function DonationFormDialog({
   const [name, setName] = useState('李柯');
   const [project, setProject] = useState('');
   const [foundation, setFoundation] = useState('');
-  const [channel, setChannel] = useState<ChannelKey>('xwgc');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [certNo, setCertNo] = useState('');
@@ -69,7 +61,6 @@ export function DonationFormDialog({
       setName(editing.name || '李柯');
       setProject(editing.project || '');
       setFoundation(editing.foundation || '');
-      setChannel(inferChannel(editing.image));
       setAmount(editing.amount == null ? '' : String(editing.amount));
       setDate(editing.date || '');
       setCertNo(editing.cert_no || '');
@@ -79,7 +70,6 @@ export function DonationFormDialog({
       setName('李柯');
       setProject('');
       setFoundation('');
-      setChannel('xwgc');
       setAmount('');
       setDate(new Date().toISOString().slice(0, 10));
       setCertNo('');
@@ -109,7 +99,7 @@ export function DonationFormDialog({
     if (file) {
       e.preventDefault();
       handleFilePicked(file);
-      showToast('已粘贴证书图片，可点击 AI 识别填表', 'info');
+      showToast('已粘贴证书图片，可点击 AI 识图填表', 'info');
     }
   };
 
@@ -131,7 +121,6 @@ export function DonationFormDialog({
       if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
       if (extracted.cert_no) setCertNo(extracted.cert_no);
       if (extracted.effect) setEffect(extracted.effect);
-      if (extracted.channel) setChannel(extracted.channel);
       const meta = [
         extracted.confidence != null ? `置信度 ${Math.round(extracted.confidence * 100)}%` : null,
         extracted.notes,
@@ -182,7 +171,7 @@ export function DonationFormDialog({
         finalImage = await uploadImage({
           filename,
           content_base64: b64,
-          channel,
+          channel: 'other',
         });
       }
       await saveDonation(editing?.id ?? null, {
@@ -237,7 +226,7 @@ export function DonationFormDialog({
         {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-4">
-          {/* 手机/窄屏单行紧凑选图 + AI 识别条 */}
+          {/* 手机/窄屏单行紧凑选图 + AI 识图条 */}
           <div className="flex items-center gap-2 rounded-[12px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]/60 p-2 md:hidden">
             <input
               ref={fileInputRef}
@@ -309,22 +298,11 @@ export function DonationFormDialog({
               className="w-full gap-1.5"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              AI 识别并填表
+              AI 识图并填表
             </OrangeButton>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            <OrangeField label="捐赠人" required>
-              <OrangeTextField value={name} onChange={setName} size="sm" />
-            </OrangeField>
-            <OrangeField label="渠道" required>
-              <OrangeSelect
-                size="sm"
-                value={channel}
-                onValueChange={(v) => setChannel(v as ChannelKey)}
-                options={CHANNEL_OPTIONS}
-              />
-            </OrangeField>
             <OrangeField label="公益项目" required className="col-span-2">
               <OrangeTextField value={project} onChange={setProject} size="sm" />
             </OrangeField>
@@ -357,14 +335,19 @@ export function DonationFormDialog({
             <OrangeField label="证书编号" required className="col-span-2">
               <OrangeTextField value={certNo} onChange={setCertNo} size="sm" />
             </OrangeField>
-            <OrangeField label="助力效应（选填）" className="col-span-2">
-              <OrangeTextField
-                value={effect}
-                onChange={setEffect}
-                size="sm"
-                placeholder="例如 为受灾家庭带来物资"
-              />
-            </OrangeField>
+            <div className="col-span-2 grid grid-cols-[110px_minmax(0,1fr)] gap-2.5">
+              <OrangeField label="捐赠人" required>
+                <OrangeTextField value={name} onChange={setName} size="sm" />
+              </OrangeField>
+              <OrangeField label="助力效应（选填）">
+                <OrangeTextField
+                  value={effect}
+                  onChange={setEffect}
+                  size="sm"
+                  placeholder="例如 为受灾家庭带来物资"
+                />
+              </OrangeField>
+            </div>
             {imagePath && !selectedFile && (
               <OrangeField label="当前图片路径" className="col-span-2">
                 <OrangeTextField value={imagePath} onChange={setImagePath} size="sm" />

@@ -2,6 +2,16 @@
 @import "orange-ui-web/tokens.css";
 @source "../../node_modules/orange-ui-web/dist/**/*.js";
 
+:root {
+  --like-gold: #9A6300;
+  --like-gold-accent: #D99B26;
+}
+
+[data-orange-theme="dark"] {
+  --like-gold: #F0C674;
+  --like-gold-accent: #E5B869;
+}
+
 @layer base {
   html {
     scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
@@ -32,6 +42,52 @@
 .like-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.like-sponsor-hall {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--like-gold-accent) 16%, var(--orange-card-surface)) 0%,
+    var(--orange-card-surface) 72%
+  );
+  border: 1px solid color-mix(in srgb, var(--like-gold-accent) 42%, var(--orange-card-border));
+}
+
+.like-sponsor-star {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--orange-primary) 11%, var(--orange-card-surface)) 0%,
+    var(--orange-card-surface) 74%
+  );
+  border: 1px solid color-mix(in srgb, var(--orange-primary) 30%, var(--orange-card-border));
+}
+
+.like-sponsor-warm {
+  background: var(--orange-card-surface);
+  border: 1px solid color-mix(in srgb, var(--orange-primary) 20%, var(--orange-card-border));
+}
+
+.like-sponsor-kind {
+  background: var(--orange-card-surface);
+  border: 1px solid var(--orange-card-border);
+}
+
+.like-sponsor-quote {
+  position: relative;
+  overflow: hidden;
+  padding-left: 12px;
+  background: color-mix(in srgb, var(--orange-input-surface) 90%, transparent);
+}
+
+.like-sponsor-quote::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2.5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--orange-primary) 72%, transparent);
 }
 
 .like-page-shell {

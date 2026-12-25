@@ -5,14 +5,11 @@ import {
   OrangeButton,
   OrangeDialog,
   OrangeFileDropzone,
-  OrangeSelect,
   OrangeTag,
   OrangeTextField,
   useOrangeToast,
 } from 'orange-ui-web';
-import { CHANNEL_LABELS } from '../lib/format.js';
 import { compressImage, fileToBase64 } from '../lib/image.js';
-import type { ChannelKey } from '../types/like.js';
 import { aiExtractDonation, saveDonationsBatch, uploadImage, type DonationInput } from './api.js';
 
 interface DonationBatchDialogProps {
@@ -32,7 +29,6 @@ interface BatchRow {
   name: string;
   project: string;
   foundation: string;
-  channel: ChannelKey;
   amount: string;
   date: string;
   cert_no: string;
@@ -40,11 +36,6 @@ interface BatchRow {
 }
 
 const MAX_BATCH = 50;
-const CHANNEL_OPTIONS = [
-  { value: 'txgy', label: CHANNEL_LABELS.txgy },
-  { value: 'xwgc', label: CHANNEL_LABELS.xwgc },
-  { value: 'other', label: CHANNEL_LABELS.other },
-];
 
 export function DonationBatchDialog({
   open,
@@ -84,7 +75,7 @@ export function DonationBatchDialog({
 
   const updateField = (
     rowId: number,
-    field: keyof Pick<BatchRow, 'name' | 'project' | 'foundation' | 'channel' | 'amount' | 'date' | 'cert_no' | 'effect'>,
+    field: keyof Pick<BatchRow, 'name' | 'project' | 'foundation' | 'amount' | 'date' | 'cert_no' | 'effect'>,
     value: string,
   ) => {
     setRows((prev) =>
@@ -114,7 +105,6 @@ export function DonationBatchDialog({
         name: '李柯',
         project: '',
         foundation: '',
-        channel: 'xwgc',
         amount: '',
         date: new Date().toISOString().slice(0, 10),
         cert_no: '',
@@ -149,7 +139,6 @@ export function DonationBatchDialog({
       name: '李柯',
       project: '',
       foundation: '',
-      channel: 'xwgc',
       amount: '',
       date: '',
       cert_no: '',
@@ -176,7 +165,6 @@ export function DonationBatchDialog({
               if (!r.dirtyFields.has('name') && extracted.name) next.name = extracted.name;
               if (!r.dirtyFields.has('project') && extracted.project) next.project = extracted.project;
               if (!r.dirtyFields.has('foundation') && extracted.foundation) next.foundation = extracted.foundation;
-              if (!r.dirtyFields.has('channel') && extracted.channel) next.channel = extracted.channel;
               if (!r.dirtyFields.has('amount') && extracted.amount != null) next.amount = String(extracted.amount);
               if (!r.dirtyFields.has('date') && extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) {
                 next.date = extracted.date;
@@ -236,7 +224,7 @@ export function DonationBatchDialog({
         const imagePath = await uploadImage({
           filename: `${r.date.trim()}.${compressed.ext}`,
           content_base64: b64,
-          channel: r.channel,
+          channel: 'other',
         });
         updateRow(r.rowId, { status: '待入库', statusTone: 'success' });
         payload.push({
@@ -384,12 +372,7 @@ export function DonationBatchDialog({
                   list="like-batch-foundation-list"
                   value={row.foundation}
                   onChange={(v) => updateField(row.rowId, 'foundation', v)}
-                />
-                <OrangeSelect
-                  size="sm"
-                  value={row.channel}
-                  onValueChange={(v) => updateField(row.rowId, 'channel', v)}
-                  options={CHANNEL_OPTIONS}
+                  className="col-span-2 sm:col-span-1"
                 />
                 <OrangeTextField
                   size="xs"

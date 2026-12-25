@@ -7,18 +7,15 @@ import {
   OrangeImageViewer,
   OrangePagination,
   OrangeSearchBar,
-  OrangeTag,
   useOrangeToast,
   useOrangeWindow,
   type OrangeColumnDef,
 } from 'orange-ui-web';
 import {
-  CHANNEL_LABELS,
   assetUrl,
   fmtAmount,
   fmtCurrency,
   fmtIsoTime,
-  inferChannel,
 } from '../lib/format.js';
 import type { DonationRecord, DonationsPayload } from '../types/like.js';
 import { deleteDonation } from './api.js';
@@ -31,18 +28,6 @@ interface DonationsAdminProps {
   loading: boolean;
   onRefresh: () => Promise<void>;
 }
-
-const CHANNEL_TONE = {
-  txgy: 'warning',
-  xwgc: 'success',
-  other: 'neutral',
-} as const;
-
-const CHANNEL_TEXT_COLOR = {
-  txgy: 'text-[#C26A16] dark:text-[#F0A854]',
-  xwgc: 'text-[#1E7E4E] dark:text-[#65C493]',
-  other: 'text-[var(--orange-text-secondary)]',
-} as const;
 
 const PAGE_SIZE = 20;
 
@@ -113,15 +98,6 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
         priority: 2,
         wrap: true,
         render: (r) => <span className="text-[13px] text-[var(--orange-text-secondary)]">{r.foundation}</span>,
-      },
-      {
-        key: 'channel',
-        header: '渠道',
-        priority: 2,
-        render: (r) => {
-          const ch = inferChannel(r.image);
-          return <OrangeTag tone={CHANNEL_TONE[ch]}>{CHANNEL_LABELS[ch]}</OrangeTag>;
-        },
       },
       {
         key: 'amount',
@@ -327,59 +303,54 @@ export function DonationsAdmin({ data, loading, onRefresh }: DonationsAdminProps
                 {query.trim() ? '无匹配记录' : '暂无公益记录'}
               </div>
             ) : (
-              pageRecords.map((r) => {
-                const ch = inferChannel(r.image);
-                return (
-                  <div key={r.id} className="flex items-center gap-2.5 px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewRec(r)}
-                      aria-label={`预览 ${r.project} 证书`}
-                      className="h-11 w-8 shrink-0 overflow-hidden rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]"
-                    >
-                      <img src={assetUrl(r.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
-                          {r.project}
-                        </span>
-                        <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
-                          {r.amount != null ? `¥${fmtAmount(r.amount)}` : '物资'}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-[var(--orange-text-tertiary)]">
-                        <span className="like-num shrink-0">{r.date}</span>
-                        <span className={`shrink-0 font-medium ${CHANNEL_TEXT_COLOR[ch]}`}>
-                          {CHANNEL_LABELS[ch]}
-                        </span>
-                        <span className="truncate">{r.foundation}</span>
-                      </div>
+              pageRecords.map((r) => (
+                <div key={r.id} className="flex items-center gap-2.5 px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewRec(r)}
+                    aria-label={`预览 ${r.project} 证书`}
+                    className="h-11 w-8 shrink-0 overflow-hidden rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)]"
+                  >
+                    <img src={assetUrl(r.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-[13.5px] font-semibold text-[var(--orange-text-primary)]">
+                        {r.project}
+                      </span>
+                      <span className="like-num shrink-0 text-[13.5px] font-bold text-[var(--orange-primary)]">
+                        {r.amount != null ? `¥${fmtAmount(r.amount)}` : '物资'}
+                      </span>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5">
-                      <button
-                        type="button"
-                        aria-label={`编辑 ${r.project}`}
-                        onClick={() => {
-                          setEditing(r);
-                          setFormOpen(true);
-                        }}
-                        className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`删除 ${r.project}`}
-                        onClick={() => setDeleting(r)}
-                        className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-[var(--orange-text-tertiary)]">
+                      <span className="like-num shrink-0">{r.date}</span>
+                      <span className="shrink-0">·</span>
+                      <span className="truncate">{r.foundation}</span>
                     </div>
                   </div>
-                );
-              })
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      type="button"
+                      aria-label={`编辑 ${r.project}`}
+                      onClick={() => {
+                        setEditing(r);
+                        setFormOpen(true);
+                      }}
+                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-fill)] hover:text-[var(--orange-text-primary)]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`删除 ${r.project}`}
+                      onClick={() => setDeleting(r)}
+                      className="orange-press-button inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-destructive)]/12 hover:text-[var(--orange-destructive)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              ))
             )}
           </OrangeCard>
 

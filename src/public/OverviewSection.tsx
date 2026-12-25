@@ -1,19 +1,17 @@
-import { ArrowRight, HeartHandshake, MessageCircle, Users } from 'lucide-react';
+import { ArrowRight, Crown, HeartHandshake, MessageCircle, Sparkles, Users } from 'lucide-react';
 import {
   OrangeAdaptiveColumns,
   OrangeAvatar,
   OrangeButton,
   OrangeCard,
   OrangeSectionHeader,
-  OrangeTag,
 } from 'orange-ui-web';
 import {
-  CHANNEL_LABELS,
   fmtAmount,
   fmtCurrency,
   fmtShortDate,
-  inferChannel,
   type DonationStats,
+  type SponsorMeta,
   type SponsorStats,
 } from '../lib/format.js';
 import type { DonationRecord, SponsorRecord } from '../types/like.js';
@@ -22,6 +20,7 @@ import type { SupportTab } from './SupportModal.js';
 interface OverviewSectionProps {
   donationStats: DonationStats;
   sponsorStats: SponsorStats;
+  sponsorMetaMap: Map<string, SponsorMeta>;
   recentDonations: DonationRecord[];
   recentSponsors: SponsorRecord[];
   loadingDonations: boolean;
@@ -30,17 +29,13 @@ interface OverviewSectionProps {
   onGoDonations: () => void;
   onGoSponsors: () => void;
   onPreviewDonation: (record: DonationRecord) => void;
+  onSelectSponsor: (record: SponsorRecord) => void;
 }
-
-const CHANNEL_TONE = {
-  txgy: 'warning',
-  xwgc: 'success',
-  other: 'primary',
-} as const;
 
 export function OverviewSection({
   donationStats,
   sponsorStats,
+  sponsorMetaMap,
   recentDonations,
   recentSponsors,
   loadingDonations,
@@ -49,6 +44,7 @@ export function OverviewSection({
   onGoDonations,
   onGoSponsors,
   onPreviewDonation,
+  onSelectSponsor,
 }: OverviewSectionProps) {
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
@@ -178,35 +174,28 @@ export function OverviewSection({
                 {loadingDonations ? '加载中…' : '暂无公益记录'}
               </div>
             ) : (
-              recentDonations.map((rec) => {
-                const ch = inferChannel(rec.image);
-                return (
-                  <button
-                    key={rec.id}
-                    type="button"
-                    onClick={() => onPreviewDonation(rec)}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-[var(--orange-hover-subtle)] sm:min-h-[60px] sm:gap-3 sm:px-4 sm:py-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <span className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
-                          {rec.project}
-                        </span>
-                        <OrangeTag tone={CHANNEL_TONE[ch]} size="sm">
-                          {CHANNEL_LABELS[ch]}
-                        </OrangeTag>
-                      </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--orange-text-secondary)] sm:mt-1 sm:gap-2 sm:text-[12px]">
-                        <span className="like-num shrink-0">{fmtShortDate(rec.date)}</span>
-                        <span className="truncate">{rec.foundation}</span>
-                      </div>
+              recentDonations.map((rec) => (
+                <button
+                  key={rec.id}
+                  type="button"
+                  onClick={() => onPreviewDonation(rec)}
+                  className="flex min-h-[48px] w-full items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-[var(--orange-hover-subtle)] sm:min-h-[60px] sm:gap-3 sm:px-4 sm:py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
+                      {rec.project}
                     </div>
-                    <span className="like-num shrink-0 text-[14px] font-semibold text-[var(--orange-text-primary)] sm:text-[15px]">
-                      {rec.amount != null ? `¥${fmtAmount(rec.amount)}` : '物资'}
-                    </span>
-                  </button>
-                );
-              })
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--orange-text-secondary)] sm:mt-1 sm:text-[12px]">
+                      <span className="like-num shrink-0">{fmtShortDate(rec.date)}</span>
+                      <span className="shrink-0 text-[var(--orange-text-tertiary)]">·</span>
+                      <span className="truncate">{rec.foundation}</span>
+                    </div>
+                  </div>
+                  <span className="like-num shrink-0 text-[14px] font-semibold text-[var(--orange-text-primary)] sm:text-[15px]">
+                    {rec.amount != null ? `¥${fmtAmount(rec.amount)}` : '物资'}
+                  </span>
+                </button>
+              ))
             )}
           </OrangeCard>
         </div>
@@ -232,34 +221,51 @@ export function OverviewSection({
                 {loadingSponsors ? '加载中…' : '暂无赞赏记录'}
               </div>
             ) : (
-              recentSponsors.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="flex min-h-[48px] items-center justify-between gap-2.5 px-3 py-2 sm:min-h-[60px] sm:gap-3 sm:px-4 sm:py-2.5"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-                    <OrangeAvatar name={sp.name} size="sm" />
-                    <div className="min-w-0">
-                      <div className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
-                        {sp.name}
-                      </div>
-                      {sp.message && (
-                        <div className="mt-0.5 truncate text-[11px] text-[var(--orange-text-secondary)] sm:text-[12px]">
-                          {sp.message}
+              recentSponsors.map((sp) => {
+                const tier = sponsorMetaMap.get(sp.id)?.tier ?? 'kind';
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => onSelectSponsor(sp)}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-[var(--orange-hover-subtle)] sm:min-h-[60px] sm:gap-3 sm:px-4 sm:py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+                      <OrangeAvatar name={sp.name} size="sm" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <span className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
+                            {sp.name}
+                          </span>
+                          {tier === 'hall' && (
+                            <Crown className="h-3 w-3 shrink-0 text-[var(--like-gold)]" aria-hidden="true" />
+                          )}
+                          {tier === 'star' && (
+                            <Sparkles className="h-3 w-3 shrink-0 text-[var(--orange-primary)]" aria-hidden="true" />
+                          )}
                         </div>
-                      )}
+                        {sp.message && (
+                          <div className="mt-0.5 truncate text-[11px] text-[var(--orange-text-secondary)] sm:text-[12px]">
+                            {sp.message}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end">
-                    <span className="like-num text-[13.5px] font-semibold text-[var(--orange-primary)] sm:text-[14px]">
-                      ¥{fmtAmount(sp.amount)}
-                    </span>
-                    <span className="like-num text-[10.5px] text-[var(--orange-text-tertiary)] sm:text-[11px]">
-                      {fmtShortDate(sp.date)}
-                    </span>
-                  </div>
-                </div>
-              ))
+                    <div className="flex shrink-0 flex-col items-end">
+                      <span
+                        className={`like-num text-[13.5px] font-semibold sm:text-[14px] ${
+                          tier === 'hall' ? 'text-[var(--like-gold)]' : 'text-[var(--orange-primary)]'
+                        }`}
+                      >
+                        ¥{fmtAmount(sp.amount)}
+                      </span>
+                      <span className="like-num text-[10.5px] text-[var(--orange-text-tertiary)] sm:text-[11px]">
+                        {fmtShortDate(sp.date)}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
             )}
           </OrangeCard>
         </div>

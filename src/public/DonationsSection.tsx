@@ -4,16 +4,13 @@ import {
   OrangeEmptyState,
   OrangeSectionHeader,
   OrangeSkeletonCard,
-  OrangeTag,
 } from 'orange-ui-web';
 import {
-  CHANNEL_LABELS,
   assetUrl,
   fmtAmount,
   fmtCurrency,
   fmtShortDate,
   groupDonationsByYear,
-  inferChannel,
 } from '../lib/format.js';
 import type { DonationRecord } from '../types/like.js';
 
@@ -23,12 +20,6 @@ interface DonationsSectionProps {
   error: string | null;
   onPreviewList: (items: DonationRecord[], index: number) => void;
 }
-
-const CHANNEL_TONE = {
-  txgy: 'warning',
-  xwgc: 'success',
-  other: 'primary',
-} as const;
 
 export function DonationsSection({
   records,
@@ -96,7 +87,6 @@ export function DonationsSection({
               getItemWeight={(idx) => (group.items[idx]?.effect ? 1.4 : 1)}
             >
               {group.items.map((rec) => {
-                const ch = inferChannel(rec.image);
                 const flatIdx = sorted.findIndex((item) => item.id === rec.id);
                 return (
                   <button
@@ -115,11 +105,9 @@ export function DonationsSection({
                         </span>
                       </div>
 
-                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] text-[var(--orange-text-secondary)]">
+                      <div className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-[var(--orange-text-secondary)]">
                         <span className="like-num shrink-0">{fmtShortDate(rec.date)}</span>
-                        <OrangeTag tone={CHANNEL_TONE[ch]} size="sm">
-                          {CHANNEL_LABELS[ch]}
-                        </OrangeTag>
+                        <span className="shrink-0 text-[var(--orange-text-tertiary)]">·</span>
                         <span className="min-w-0 truncate">{rec.foundation}</span>
                       </div>
 

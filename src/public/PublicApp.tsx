@@ -20,8 +20,10 @@ import {
 } from 'orange-ui-web';
 import {
   assetUrl,
+  buildSponsorMetaMap,
   computeDonationStats,
   computeSponsorStats,
+  computeTopSponsors,
   fmtAmount,
   fmtDate,
 } from '../lib/format.js';
@@ -35,6 +37,7 @@ import type {
 import { DonationsSection } from './DonationsSection.js';
 import { OverviewSection } from './OverviewSection.js';
 import { ProjectsSection } from './ProjectsSection.js';
+import { SponsorCardModal } from './SponsorCardModal.js';
 import { SponsorsSection } from './SponsorsSection.js';
 import { SupportModal, type SupportTab } from './SupportModal.js';
 
@@ -66,6 +69,7 @@ function PublicShell() {
 
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportTab, setSupportTab] = useState<SupportTab>('reward');
+  const [selectedSponsor, setSelectedSponsor] = useState<SponsorRecord | null>(null);
 
   const [viewerItems, setViewerItems] = useState<OrangeMediaItem[]>([]);
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -137,6 +141,8 @@ function PublicShell() {
 
   const donationStats = useMemo(() => computeDonationStats(donations), [donations]);
   const sponsorStats = useMemo(() => computeSponsorStats(sponsors), [sponsors]);
+  const sponsorMetaMap = useMemo(() => buildSponsorMetaMap(sponsors), [sponsors]);
+  const topSponsors = useMemo(() => computeTopSponsors(sponsors, 3), [sponsors]);
 
   const recentLimit = win.formFactor === 'phone' ? 3 : 5;
 
@@ -240,6 +246,7 @@ function PublicShell() {
             <OverviewSection
               donationStats={donationStats}
               sponsorStats={sponsorStats}
+              sponsorMetaMap={sponsorMetaMap}
               recentDonations={recentDonations}
               recentSponsors={recentSponsors}
               loadingDonations={loadingDonations}
@@ -251,6 +258,7 @@ function PublicShell() {
                 const idx = Math.max(0, recentDonations.findIndex((item) => item.id === rec.id));
                 openViewerForList(recentDonations, idx);
               }}
+              onSelectSponsor={setSelectedSponsor}
             />
           )}
 
@@ -267,11 +275,14 @@ function PublicShell() {
             <SponsorsSection
               sponsors={sponsors}
               stats={sponsorStats}
+              metaMap={sponsorMetaMap}
+              topSponsors={topSponsors}
               filter={sponsorFilter}
               onFilterChange={setSponsorFilter}
               loading={loadingSponsors}
               error={sponsorError}
               onOpenReward={() => openSupport('reward')}
+              onSelectSponsor={setSelectedSponsor}
             />
           )}
 
@@ -284,6 +295,15 @@ function PublicShell() {
         onOpenChange={setSupportOpen}
         tab={supportTab}
         onTabChange={setSupportTab}
+      />
+
+      <SponsorCardModal
+        open={Boolean(selectedSponsor)}
+        onOpenChange={(next) => {
+          if (!next) setSelectedSponsor(null);
+        }}
+        sponsor={selectedSponsor}
+        meta={selectedSponsor ? sponsorMetaMap.get(selectedSponsor.id) ?? null : null}
       />
 
       <OrangeImageViewer
