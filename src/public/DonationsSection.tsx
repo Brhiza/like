@@ -132,17 +132,17 @@ export function DonationsSection({
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-[var(--orange-divider)] pt-2.5">
-                      <span className="like-mono min-w-0 truncate text-[11px] text-[var(--orange-text-tertiary)]">
+                    <div className="flex items-center justify-between gap-2.5 border-t border-[var(--orange-divider)] pt-2">
+                      <span className="like-mono min-w-0 truncate text-[10px] leading-none text-[var(--orange-text-tertiary)]/80">
                         {rec.cert_no}
                       </span>
                       <img
                         src={assetUrl(rec.image)}
                         alt={`${rec.project} 捐赠证书`}
                         loading="lazy"
-                        width={40}
-                        height={54}
-                        className="h-[52px] w-[38px] shrink-0 rounded-[6px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)] object-cover"
+                        width={30}
+                        height={40}
+                        className="h-[40px] w-[30px] shrink-0 rounded-[5px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)] object-cover"
                       />
                     </div>
                   </button>
