@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updated": "2026-12-25T02:58:40.029Z",
-  "count": 107,
-  "total_amount": 15077.46,
+  "updated": "2026-12-25T03:20:49.741Z",
+  "count": 108,
+  "total_amount": 15082.46,
   "sponsors": [
     {
       "id": "sp_16fa20aab0",
@@ -10,6 +10,13 @@
       "amount": 5,
       "date": "2026-12-25",
       "message": null
+    },
+    {
+      "id": "sp_0886cc053f",
+      "name": "嗨🤔",
+      "amount": 5,
+      "date": "2026-12-25",
+      "message": "感谢大佬分享"
     },
     {
       "id": "sp_25f5a9f90d",
