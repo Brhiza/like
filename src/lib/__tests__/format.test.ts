@@ -88,10 +88,6 @@ describe('donation stats & grouping', () => {
     const stats = computeDonationStats(sampleDonations);
     expect(stats.totalAmount).toBe(6200.5);
     expect(stats.count).toBe(4);
-    expect(stats.projectCount).toBe(4);
-    expect(stats.foundationCount).toBe(3);
-    expect(stats.yearSpanText).toBe('2025–2026');
-    expect(stats.years).toEqual(['2026', '2025']);
   });
 
   it('groups donations by year descending with subtotals', () => {

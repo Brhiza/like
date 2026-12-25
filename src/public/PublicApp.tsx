@@ -4,7 +4,6 @@ import {
   HandHeart,
   HeartHandshake,
   LayoutDashboard,
-  Settings,
   Users,
 } from 'lucide-react';
 import {
@@ -18,13 +17,7 @@ import {
   useOrangeWindow,
   type OrangeMediaItem,
   type OrangeNavItem,
-  type OrangeThemeMode,
 } from 'orange-ui-web';
-import {
-  ThemeToggle,
-  readStoredThemeMode,
-  writeStoredThemeMode,
-} from '../components/ThemeToggle.js';
 import {
   assetUrl,
   computeDonationStats,
@@ -145,12 +138,14 @@ function PublicShell() {
   const donationStats = useMemo(() => computeDonationStats(donations), [donations]);
   const sponsorStats = useMemo(() => computeSponsorStats(sponsors), [sponsors]);
 
+  const recentLimit = win.formFactor === 'phone' ? 3 : 5;
+
   const recentDonations = useMemo(
     () =>
       [...donations]
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-        .slice(0, 5),
-    [donations],
+        .slice(0, recentLimit),
+    [donations, recentLimit],
   );
   const recentSponsors = useMemo(
     () =>
@@ -159,8 +154,8 @@ function PublicShell() {
           if (a.date !== b.date) return (b.date || '').localeCompare(a.date || '');
           return (Number(b.amount) || 0) - (Number(a.amount) || 0);
         })
-        .slice(0, 5),
-    [sponsors],
+        .slice(0, recentLimit),
+    [sponsors, recentLimit],
   );
 
   const openSupport = useCallback((tab: SupportTab) => {
@@ -191,8 +186,6 @@ function PublicShell() {
     [],
   );
 
-  const showCompactTopBar = win.formFactor !== 'desktop' && win.formFactor !== 'ultrawide';
-
   return (
     <>
       <OrangeAdaptiveScaffold
@@ -221,27 +214,14 @@ function PublicShell() {
           </div>
         }
         sidebarFooter={
-          <div className="flex flex-col gap-2">
-            <OrangeButton
-              size="sm"
-              className="w-full gap-1.5"
-              onClick={() => openSupport('reward')}
-            >
-              <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-              赞赏支持
-            </OrangeButton>
-            <div className="flex items-center gap-1.5">
-              <ThemeToggle className="orange-press-button inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--orange-button-gray-fill)] px-2.5 text-[12px] font-medium text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-hover)] hover:text-[var(--orange-text-primary)]" />
-              <a
-                href="/admin.html"
-                aria-label="管理后台"
-                title="管理后台"
-                className="orange-press-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:bg-[var(--orange-button-gray-hover)] hover:text-[var(--orange-text-primary)]"
-              >
-                <Settings className="h-4 w-4" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
+          <OrangeButton
+            size="sm"
+            className="w-full gap-1.5"
+            onClick={() => openSupport('reward')}
+          >
+            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+            赞赏支持
+          </OrangeButton>
         }
         hotCornerAction={
           win.formFactor === 'fold-inner' ? (
@@ -256,45 +236,6 @@ function PublicShell() {
         }
       >
         <div className="like-page-shell">
-          {showCompactTopBar && (
-            <header className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <img
-                  src="/assets/avatar.webp"
-                  alt=""
-                  width={26}
-                  height={26}
-                  className="h-[26px] w-[26px] shrink-0 rounded-full object-cover"
-                />
-                <span className="truncate text-[14px] font-semibold text-[var(--orange-text-primary)]">
-                  李柯 · 公益档案
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {win.formFactor === 'phone' && section !== 'overview' && (
-                  <OrangeButton
-                    size="xs"
-                    variant="tonal"
-                    onClick={() => openSupport('reward')}
-                    className="gap-1"
-                  >
-                    <HeartHandshake className="h-3.5 w-3.5" aria-hidden="true" />
-                    赞赏
-                  </OrangeButton>
-                )}
-                <ThemeToggle compact />
-                <a
-                  href="/admin.html"
-                  aria-label="管理后台"
-                  title="管理后台"
-                  className="orange-press-button inline-flex h-[var(--orange-control-h-sm)] w-[var(--orange-control-h-sm)] shrink-0 items-center justify-center rounded-[11px] bg-[var(--orange-button-gray-fill)] text-[var(--orange-text-secondary)] hover:text-[var(--orange-text-primary)]"
-                >
-                  <Settings className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-            </header>
-          )}
-
           {section === 'overview' && (
             <OverviewSection
               donationStats={donationStats}
@@ -357,19 +298,8 @@ function PublicShell() {
 }
 
 export function PublicApp() {
-  const [mode, setMode] = useState<OrangeThemeMode>(readStoredThemeMode);
-
-  const handleModeChange = useCallback((next: OrangeThemeMode) => {
-    setMode(next);
-    writeStoredThemeMode(next);
-  }, []);
-
   return (
-    <OrangeThemeProvider
-      mode={mode}
-      onModeChange={handleModeChange}
-      defaultSeedColor="#E07A3C"
-    >
+    <OrangeThemeProvider defaultMode="system" defaultSeedColor="#E07A3C">
       <OrangeTooltipProvider>
         <OrangeToastProvider>
           <PublicShell />

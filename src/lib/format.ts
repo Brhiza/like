@@ -67,47 +67,17 @@ export function assetUrl(relPath: string): string {
 export interface DonationStats {
   totalAmount: number;
   count: number;
-  projectCount: number;
-  foundationCount: number;
-  years: string[];
-  yearSpanText: string;
-  latestDate: string | null;
 }
 
 export function computeDonationStats(records: DonationRecord[]): DonationStats {
   let totalAmount = 0;
-  const projectSet = new Set<string>();
-  const foundationSet = new Set<string>();
-  const yearSet = new Set<string>();
-
-  let latestDate: string | null = null;
   for (const r of records) {
     const amt = r.amount != null && Number.isFinite(Number(r.amount)) ? Number(r.amount) : 0;
     totalAmount += amt;
-    if (r.project) projectSet.add(r.project);
-    if (r.foundation) foundationSet.add(r.foundation);
-    if (r.date && (!latestDate || r.date > latestDate)) latestDate = r.date;
-
-    const year = r.date?.slice(0, 4);
-    if (year && /^\d{4}$/.test(year)) yearSet.add(year);
   }
-
-  const yearsAsc = [...yearSet].sort((a, b) => a.localeCompare(b));
-  const yearSpanText =
-    yearsAsc.length === 0
-      ? '—'
-      : yearsAsc.length === 1
-        ? yearsAsc[0]
-        : `${yearsAsc[0]}–${yearsAsc[yearsAsc.length - 1]}`;
-
   return {
     totalAmount: Number(totalAmount.toFixed(2)),
     count: records.length,
-    projectCount: projectSet.size,
-    foundationCount: foundationSet.size,
-    years: [...yearsAsc].reverse(),
-    yearSpanText,
-    latestDate,
   };
 }
 
