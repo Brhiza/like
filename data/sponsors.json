@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-25T15:04:02.406Z",
-  "count": 109,
-  "total_amount": 15085.46,
+  "updated": "2026-12-26T00:23:54.438Z",
+  "count": 110,
+  "total_amount": 15090.46,
   "sponsors": [
+    {
+      "id": "sp_133d49a6f7",
+      "name": "抢地主",
+      "amount": 5,
+      "date": "2026-12-26",
+      "message": "感谢您一直更新图标包不成敬意"
+    },
     {
       "id": "sp_16fa20aab0",
       "name": "岁月静好",
