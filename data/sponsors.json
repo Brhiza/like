@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-26T19:16:55.721Z",
-  "count": 112,
-  "total_amount": 15098.68,
+  "updated": "2026-12-26T23:54:45.548Z",
+  "count": 113,
+  "total_amount": 15108.68,
   "sponsors": [
+    {
+      "id": "sp_b2788b87c3",
+      "name": "匿名",
+      "amount": 10,
+      "date": "2026-12-27",
+      "message": "牛逼!"
+    },
     {
       "id": "sp_023b81812b",
       "name": "蔡徐坤",
