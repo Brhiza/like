@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updated": "2026-12-26T00:23:54.438Z",
-  "count": 110,
-  "total_amount": 15090.46,
+  "updated": "2026-12-26T01:10:03.891Z",
+  "count": 111,
+  "total_amount": 15095.46,
   "sponsors": [
     {
       "id": "sp_133d49a6f7",
@@ -10,6 +10,13 @@
       "amount": 5,
       "date": "2026-12-26",
       "message": "感谢您一直更新图标包不成敬意"
+    },
+    {
+      "id": "sp_43d3c93204",
+      "name": "再相贱",
+      "amount": 5,
+      "date": "2026-12-26",
+      "message": "再相贱"
     },
     {
       "id": "sp_16fa20aab0",
