@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-26T23:54:45.548Z",
-  "count": 113,
-  "total_amount": 15108.68,
+  "updated": "2026-12-27T23:19:59.902Z",
+  "count": 114,
+  "total_amount": 15118.68,
   "sponsors": [
+    {
+      "id": "sp_cb44096b88",
+      "name": "SuperFox",
+      "amount": 10,
+      "date": "2026-12-28",
+      "message": null
+    },
     {
       "id": "sp_b2788b87c3",
       "name": "匿名",
