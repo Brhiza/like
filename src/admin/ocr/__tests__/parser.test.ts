@@ -89,6 +89,65 @@ describe('parseSponsorOcr', () => {
     expect(res.name).toBe('小王同学');
     expect(res.date).toBe('2026-12-01');
   });
+
+  it('parses real WeChat reward bill screenshot with 收款方备注 above 付款方留言', () => {
+    const lines = [
+      makeLine('20:51 22', 43, 43, 180, 76),
+      makeLine('全部账单', 733, 114, 860, 149),
+      makeLine('赞赏码-来自章成军', 338, 311, 560, 338),
+      makeLine('+20.00', 376, 384, 520, 423),
+      makeLine('当前状态 已存入零钱', 61, 561, 320, 589),
+      makeLine('收款方备注 赞赏码', 63, 605, 310, 629),
+      makeLine('付款方留言 太流弊，下载了5个图标包，没能力支持更多', 62, 649, 760, 673),
+      makeLine('收款时间 2026年12月28日20:51:19', 62, 693, 490, 717),
+      makeLine('转账单号 1000108101202612281813547042459', 61, 735, 620, 760),
+      makeLine('本服务由财付通提供', 366, 1900, 540, 1920),
+    ];
+    const res = parseSponsorOcr(lines);
+    expect(res.name).toBe('章成军');
+    expect(res.amount).toBe(20);
+    expect(res.date).toBe('2026-12-28');
+    expect(res.message).toBe('太流弊，下载了5个图标包，没能力支持更多');
+  });
+
+  it('never pollutes message with custom 收款方备注', () => {
+    const withPayerMsg = parseSponsorOcr([
+      makeLine('赞赏码-来自测试用户', 300, 300, 560, 328),
+      makeLine('+10.00', 360, 380, 500, 418),
+      makeLine('收款方备注 请我喝杯咖啡', 62, 605, 390, 629),
+      makeLine('付款方留言 加油！', 62, 649, 320, 673),
+      makeLine('收款时间 2026年12月28日12:00:00', 62, 693, 490, 717),
+    ]);
+    expect(withPayerMsg.message).toBe('加油！');
+
+    const onlyPayeeRemark = parseSponsorOcr([
+      makeLine('赞赏码-来自测试用户', 300, 300, 560, 328),
+      makeLine('+10.00', 360, 380, 500, 418),
+      makeLine('收款方备注 请我喝杯咖啡', 62, 605, 390, 629),
+      makeLine('收款时间 2026年12月28日12:00:00', 62, 693, 490, 717),
+    ]);
+    expect(onlyPayeeRemark.message).toBeNull();
+  });
+
+  it('handles merged inline multiline continuation with colon and no-space key', () => {
+    const multiline = parseSponsorOcr([
+      makeLine('赞赏码-来自林同学', 300, 300, 560, 328),
+      makeLine('+15.00', 360, 380, 500, 418),
+      makeLine('付款方留言 第一行内容，包含冒号：继续', 62, 649, 680, 673),
+      makeLine('第二行缩进续行', 200, 685, 420, 709),
+      makeLine('收款时间 2026年12月28日15:00:00', 62, 730, 490, 754),
+      makeLine('本服务由财付通提供', 366, 1900, 540, 1920),
+    ]);
+    expect(multiline.message).toBe('第一行内容，包含冒号：继续第二行缩进续行');
+
+    const noSpace = parseSponsorOcr([
+      makeLine('赞赏码-来自阿飞', 300, 300, 560, 328),
+      makeLine('+8.80', 360, 380, 500, 418),
+      makeLine('付款方留言支持作者', 62, 649, 340, 673),
+      makeLine('收款时间 2026年12月28日16:00:00', 62, 693, 490, 717),
+    ]);
+    expect(noSpace.message).toBe('支持作者');
+  });
 });
 
 describe('parseDonationOcr', () => {

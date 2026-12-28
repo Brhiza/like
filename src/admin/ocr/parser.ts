@@ -10,7 +10,7 @@ export interface OcrRow {
   text: string;
 }
 
-const SPONSOR_STATUS_NOISE = /^(已存入零钱|已收款|收款成功|支付成功|转账成功|微信支付|微信赞赏|赞赏码|赞赏详情|账单详情|交易详情|对方已收钱|全部账单|联系收款方|对此订单有疑惑|常见问题|开发票|删除|完成|返回|分享|查看|汇总|收益|收款记录|扫码赞赏)$/;
+const SPONSOR_STATUS_NOISE = /^(已存入零钱|已收款|收款成功|支付成功|转账成功|微信支付|微信赞赏|赞赏码|赞赏详情|账单详情|交易详情|对方已收钱|全部账单|联系收款方|对此订单有疑惑|常见问题|开发票|删除|完成|返回|分享|查看|汇总|收益|收款记录|扫码赞赏|本服务由财付通提供)$/;
 const EMPTY_VALUE_NOISE = /^(无|暂无|未填写|未备注|添加备注|点击添加备注|—|-|--|–|\/)$/;
 const ANON_NAMES = new Set(['微信用户', '匿名', '匿名用户', '微信好友', '未知']);
 
@@ -99,14 +99,26 @@ function parseMoney(text: string): number | null {
   return Number(num.toFixed(2));
 }
 
-function matchKeyValue(
+interface KeyValueMatch {
+  rowIdx: number;
+  value: string;
+  valueX1: number;
+  mergedInline: boolean;
+}
+
+function matchKeyValueAll(
   rows: OcrRow[],
   keyPattern: RegExp,
-): { rowIdx: number; value: string; valueX1: number } | null {
+  allowNoSpace = false,
+): KeyValueMatch[] {
   const exactKeyRe = new RegExp(`^(?:${keyPattern.source})$`);
-  const inlineKeyRe = new RegExp(`^(?:${keyPattern.source})\\s*[:：\\s]+(.+)$`);
+  const inlineKeyRe = allowNoSpace
+    ? new RegExp(`^(?:${keyPattern.source})[:：\\s]*(.+)$`)
+    : new RegExp(`^(?:${keyPattern.source})\\s*[:：\\s]+(.+)$`);
+  const matches: KeyValueMatch[] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
+    let matchedInRow = false;
     // 1) 同一行多框：左侧框为键，右侧其余框合并为值
     for (let j = 0; j < row.items.length; j++) {
       const cell = row.items[j].text.replace(/[:：\s]+$/g, '');
@@ -114,17 +126,27 @@ function matchKeyValue(
         const rest = row.items.slice(j + 1);
         if (rest.length > 0) {
           const val = rest.map((x) => x.text).join(' ').replace(/^[:：\s]+/, '').trim();
-          if (val) return { rowIdx: i, value: val, valueX1: rest[0].x1 };
+          if (val) {
+            matches.push({ rowIdx: i, value: val, valueX1: rest[0].x1, mergedInline: false });
+            matchedInRow = true;
+            break;
+          }
         }
       }
     }
+    if (matchedInRow) continue;
     // 2) 单个框内自带 “键 值” 或 “键：值”
     const inline = row.text.match(inlineKeyRe);
     if (inline && inline[1]?.trim()) {
-      return { rowIdx: i, value: inline[1].trim(), valueX1: row.items[0]?.x1 ?? 0 };
+      matches.push({
+        rowIdx: i,
+        value: inline[1].trim(),
+        valueX1: row.items[0]?.x1 ?? 0,
+        mergedInline: true,
+      });
     }
   }
-  return null;
+  return matches;
 }
 
 function cleanSponsorName(raw: string | null): string | null {
@@ -156,9 +178,9 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
   let message: string | null = null;
 
   // 1. 金额：先键值对，再找最醒目的独立金额框
-  const amountKv = matchKeyValue(rows, /赞赏金额|收款金额|付款金额|转账金额|实付金额|金额/);
-  if (amountKv) {
+  for (const amountKv of matchKeyValueAll(rows, /赞赏金额|收款金额|付款金额|转账金额|实付金额|金额/)) {
     amount = parseMoney(amountKv.value);
+    if (amount != null) break;
   }
   if (amount == null) {
     const candidates: Array<{ value: number; priority: number; height: number }> = [];
@@ -194,9 +216,9 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
   }
 
   // 2. 日期：先时间/日期行，再全局完整日期，最后短日期
-  const dateKv = matchKeyValue(rows, /赞赏时间|收款时间|付款时间|转账时间|支付时间|到账时间|创建时间|交易时间|时间|日期/);
-  if (dateKv) {
+  for (const dateKv of matchKeyValueAll(rows, /赞赏时间|收款时间|付款时间|转账时间|支付时间|到账时间|创建时间|交易时间|时间|日期/)) {
     date = normalizeDate(dateKv.value);
+    if (date) break;
   }
   if (!date) {
     for (const row of rows) {
@@ -217,9 +239,9 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
   }
 
   // 3. 昵称：先键值对，再“赞赏码-来自xxx / 来自xxx / xxx赞赏了你”
-  const nameKv = matchKeyValue(rows, /赞赏方|赞赏人|付款方|付款人|转账人|支付人|对方账户|对方|昵称|来自/);
-  if (nameKv) {
+  for (const nameKv of matchKeyValueAll(rows, /赞赏方|赞赏人|付款方|付款人|转账人|支付人|对方账户|对方|昵称|来自/)) {
     name = cleanSponsorName(nameKv.value);
+    if (name) break;
   }
   if (!name) {
     for (const row of rows) {
@@ -236,32 +258,48 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
     }
   }
 
-  // 4. 留言：键值对 + 自动拼接紧邻下方续行
-  const msgKv = matchKeyValue(
-    rows,
-    /赞赏留言|付款方留言|付款方备注|收款方备注|转账说明|转账备注|留言|附言|备注|说明/,
-  );
-  if (msgKv) {
-    const parts = [msgKv.value];
-    const baseRow = rows[msgKv.rowIdx];
-    for (let i = msgKv.rowIdx + 1; i < rows.length; i++) {
+  // 4. 留言：排除“收款方备注”（收款方自己的标签），按优先级遍历全部候选并拼接紧邻续行
+  const msgCandidates = [
+    ...matchKeyValueAll(rows, /赞赏留言|付款方留言|付款方备注|赞赏备注|转账说明|转账备注/, true),
+    ...matchKeyValueAll(rows, /留言|附言|备注|说明/, false),
+  ];
+  for (const cand of msgCandidates) {
+    const parts = [cand.value];
+    const baseRow = rows[cand.rowIdx];
+    for (let i = cand.rowIdx + 1; i < rows.length; i++) {
       const next = rows[i];
-      if (next.y1 - baseRow.y2 > baseRow.height * 2.5 && i === msgKv.rowIdx + 1) break;
-      if (i > msgKv.rowIdx + 1 && next.y1 - rows[i - 1].y2 > rows[i - 1].height * 1.6) break;
-      // 遇到新的字段键行或交易号停止续行
-      if (/^(?:赞赏|收款|付款|转账|支付|交易|商户|订单|当前|到账|创建|时间|日期|金额|单号|编号|备注|留言|说明|汇总|收益|对方|来源|账单|常见问题|联系)/.test(next.text)) {
+      if (next.y1 - baseRow.y2 > baseRow.height * 2.5 && i === cand.rowIdx + 1) break;
+      if (i > cand.rowIdx + 1 && next.y1 - rows[i - 1].y2 > rows[i - 1].height * 1.6) break;
+      // 遇到新的字段键行、状态噪点或交易号停止续行
+      if (/^(?:赞赏|收款|付款|转账|支付|交易|商户|订单|当前|到账|创建|时间|日期|金额|单号|编号|备注|留言|说明|汇总|收益|对方|来源|账单|常见问题|联系|本服务)/.test(next.text)) {
         break;
       }
-      if (SPONSOR_STATUS_NOISE.test(next.text) || /^\d{10,}$/.test(next.text)) break;
-      if (next.items[0] && msgKv.valueX1 > 0 && Math.abs(next.items[0].x1 - msgKv.valueX1) <= next.height * 4) {
+      if (
+        SPONSOR_STATUS_NOISE.test(next.text) ||
+        /^\d{10,}$/.test(next.text) ||
+        /^[\u4e00-\u9fa5]{2,6}[:：]/.test(next.text)
+      ) {
+        break;
+      }
+      if (cand.mergedInline) {
+        if (next.items[0] && next.items[0].x1 >= cand.valueX1 - next.height * 2) {
+          parts.push(next.text);
+        } else {
+          break;
+        }
+      } else if (next.items[0] && cand.valueX1 > 0 && Math.abs(next.items[0].x1 - cand.valueX1) <= next.height * 4) {
         parts.push(next.text);
-      } else if (next.items.length === 1 && !next.text.includes(':')) {
+      } else if (next.items.length === 1) {
         parts.push(next.text);
       } else {
         break;
       }
     }
-    message = cleanSponsorMessage(parts.join(''));
+    const cleaned = cleanSponsorMessage(parts.join(''));
+    if (cleaned) {
+      message = cleaned;
+      break;
+    }
   }
 
   const hits = [amount != null, date != null, name != null, message != null].filter(Boolean).length;
