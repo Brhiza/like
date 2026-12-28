@@ -10,7 +10,8 @@ import {
   useOrangeToast,
 } from 'orange-ui-web';
 import { compressImage, fileToBase64 } from '../lib/image.js';
-import { aiExtractDonation, saveDonationsBatch, uploadImage, type DonationInput } from './api.js';
+import { saveDonationsBatch, uploadImage, type DonationInput } from './api.js';
+import { extractDonationFromFile } from './ocr/index.js';
 
 interface DonationBatchDialogProps {
   open: boolean;
@@ -146,45 +147,43 @@ export function DonationBatchDialog({
     setRows((prev) => [...prev, ...newRows]);
 
     const currentGen = genRef.current;
-    let cursor = 0;
-    const worker = async () => {
-      while (cursor < newRows.length && currentGen === genRef.current) {
-        const target = newRows[cursor++];
-        if (!target.file) continue;
-        updateRow(target.rowId, { status: '识别中…', statusTone: 'primary' });
-        try {
-          const compressed = await compressImage(target.file, { maxDim: 1600, quality: 0.84 });
-          const b64 = await fileToBase64(compressed.blob);
-          const extracted = await aiExtractDonation(b64, compressed.mimeType);
+    for (const target of newRows) {
+      if (currentGen !== genRef.current) return;
+      if (!target.file) continue;
+      updateRow(target.rowId, { status: '识别中…', statusTone: 'primary' });
+      try {
+        const extracted = await extractDonationFromFile(target.file, foundations, (stage) => {
           if (currentGen !== genRef.current) return;
-          setRows((prev) =>
-            prev.map((r) => {
-              if (r.rowId !== target.rowId) return r;
-              const next = { ...r };
-              if (!r.dirtyFields.has('name') && extracted.name) next.name = extracted.name;
-              if (!r.dirtyFields.has('project') && extracted.project) next.project = extracted.project;
-              if (!r.dirtyFields.has('foundation') && extracted.foundation) next.foundation = extracted.foundation;
-              if (!r.dirtyFields.has('amount') && extracted.amount != null) next.amount = String(extracted.amount);
-              if (!r.dirtyFields.has('date') && extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) {
-                next.date = extracted.date;
-              }
-              if (!r.dirtyFields.has('cert_no') && extracted.cert_no) next.cert_no = extracted.cert_no;
-              if (!r.dirtyFields.has('effect') && extracted.effect) next.effect = extracted.effect;
-              next.status = '已识别';
-              next.statusTone = 'success';
-              return next;
-            }),
-          );
-        } catch (err) {
-          if (currentGen !== genRef.current) return;
-          updateRow(target.rowId, {
-            status: err instanceof Error ? err.message.slice(0, 24) : '识别失败',
-            statusTone: 'destructive',
-          });
-        }
+          if (stage === 'loading') updateRow(target.rowId, { status: '加载模型…', statusTone: 'primary' });
+        });
+        if (currentGen !== genRef.current) return;
+        setRows((prev) =>
+          prev.map((r) => {
+            if (r.rowId !== target.rowId) return r;
+            const next = { ...r };
+            if (!r.dirtyFields.has('name') && extracted.name) next.name = extracted.name;
+            if (!r.dirtyFields.has('project') && extracted.project) next.project = extracted.project;
+            if (!r.dirtyFields.has('foundation') && extracted.foundation) next.foundation = extracted.foundation;
+            if (!r.dirtyFields.has('amount') && extracted.amount != null) next.amount = String(extracted.amount);
+            if (!r.dirtyFields.has('date') && extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) {
+              next.date = extracted.date;
+            }
+            if (!r.dirtyFields.has('cert_no') && extracted.cert_no) next.cert_no = extracted.cert_no;
+            if (!r.dirtyFields.has('effect') && extracted.effect) next.effect = extracted.effect;
+            next.status = '已识别';
+            next.statusTone = 'success';
+            return next;
+          }),
+        );
+      } catch (err) {
+        if (currentGen !== genRef.current) return;
+        updateRow(target.rowId, {
+          status: err instanceof Error ? err.message.slice(0, 24) : '识别失败',
+          statusTone: 'destructive',
+        });
       }
-    };
-    await Promise.all([worker(), worker()]);
+      await new Promise((r) => setTimeout(r, 0));
+    }
   };
 
   const handleSave = async () => {
@@ -258,7 +257,7 @@ export function DonationBatchDialog({
       size="xl"
       padding="compact"
       title="批量导入公益"
-      description="最多 50 张，自动 AI 识图"
+      description="最多 50 张，端侧自动识图"
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <OrangeButton variant="secondary" size="sm" disabled={saving} onClick={addBlankRow} className="shrink-0 gap-1">

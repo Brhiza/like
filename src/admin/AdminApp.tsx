@@ -36,7 +36,7 @@ function AdminShell() {
   const [password, setPassword] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
-  const [tab, setTab] = useState<AdminTab>('donations');
+  const [tab, setTab] = useState<AdminTab>('sponsors');
   const [donations, setDonations] = useState<DonationsPayload | null>(null);
   const [sponsors, setSponsors] = useState<SponsorsPayload | null>(null);
   const [loadingData, setLoadingData] = useState(false);
@@ -94,8 +94,8 @@ function AdminShell() {
 
   const navItems: OrangeNavItem[] = useMemo(
     () => [
-      { id: 'donations', label: '公益记录', icon: () => <HandHeart className="h-5 w-5" aria-hidden="true" /> },
       { id: 'sponsors', label: '赞赏名单', icon: () => <Users className="h-5 w-5" aria-hidden="true" /> },
+      { id: 'donations', label: '公益记录', icon: () => <HandHeart className="h-5 w-5" aria-hidden="true" /> },
     ],
     [],
   );

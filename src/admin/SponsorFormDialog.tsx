@@ -1,5 +1,5 @@
-import { useEffect, useState, type ClipboardEvent } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { ScanText } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -11,13 +11,12 @@ import {
   useOrangeWindow,
 } from 'orange-ui-web';
 import {
-  compressImage,
   extractClipboardImage,
-  fileToBase64,
   fmtSize,
 } from '../lib/image.js';
 import type { SponsorRecord } from '../types/like.js';
-import { aiExtractSponsor, saveSponsor } from './api.js';
+import { saveSponsor } from './api.js';
+import { extractSponsorFromFile, type OcrStage } from './ocr/index.js';
 
 interface SponsorFormDialogProps {
   open: boolean;
@@ -35,21 +34,28 @@ export function SponsorFormDialog({
   const win = useOrangeWindow();
   const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
+  const runGenRef = useRef(0);
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [aiNote, setAiNote] = useState<string | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
+  const [ocrNote, setOcrNote] = useState<string | null>(null);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrStage, setOcrStage] = useState<OcrStage>('recognizing');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    runGenRef.current += 1;
+    if (!open) {
+      setOcrBusy(false);
+      return;
+    }
     setError(null);
-    setAiNote(null);
+    setOcrNote(null);
+    setOcrBusy(false);
     setSelectedFile(null);
     setPreviewUrl(null);
     if (editing) {
@@ -75,10 +81,36 @@ export function SponsorFormDialog({
     return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
 
+  const runOcr = useCallback(
+    async (file: File) => {
+      const gen = ++runGenRef.current;
+      setOcrBusy(true);
+      setOcrStage('recognizing');
+      setError(null);
+      setOcrNote(null);
+      try {
+        const extracted = await extractSponsorFromFile(file, (stage) => {
+          if (gen === runGenRef.current) setOcrStage(stage);
+        });
+        if (gen !== runGenRef.current) return;
+        if (extracted.name) setName(extracted.name);
+        if (extracted.amount != null) setAmount(String(extracted.amount));
+        if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
+        if (extracted.message) setMessage(extracted.message);
+        setOcrNote(extracted.notes || '端侧识别完成，请核对后保存');
+      } catch (err) {
+        if (gen !== runGenRef.current) return;
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (gen === runGenRef.current) setOcrBusy(false);
+      }
+    },
+    [],
+  );
+
   const handleFilePicked = (file: File) => {
     setSelectedFile(file);
-    setError(null);
-    setAiNote(null);
+    void runOcr(file);
   };
 
   const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
@@ -86,37 +118,6 @@ export function SponsorFormDialog({
     if (file) {
       e.preventDefault();
       handleFilePicked(file);
-      showToast('已粘贴赞赏截图，可点击 AI 识图', 'info');
-    }
-  };
-
-  const handleAiExtract = async () => {
-    if (!selectedFile) {
-      setError('请先选择或粘贴赞赏截图');
-      return;
-    }
-    setAiBusy(true);
-    setError(null);
-    try {
-      const compressed = await compressImage(selectedFile, { maxDim: 1600, quality: 0.84 });
-      const b64 = await fileToBase64(compressed.blob);
-      const extracted = await aiExtractSponsor(b64, compressed.mimeType);
-      if (extracted.name) setName(extracted.name);
-      if (extracted.amount != null) setAmount(String(extracted.amount));
-      if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
-      if (extracted.message) setMessage(extracted.message);
-      const meta = [
-        extracted.confidence != null ? `置信度 ${Math.round(extracted.confidence * 100)}%` : null,
-        extracted.notes,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      setAiNote(meta || 'AI 已回填字段，截图不会上传到仓库');
-      showToast('AI 识别完成，请核对字段', 'success');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAiBusy(false);
     }
   };
 
@@ -152,6 +153,14 @@ export function SponsorFormDialog({
     }
   };
 
+  const ocrBtnText = ocrBusy
+    ? ocrStage === 'loading'
+      ? '加载模型…'
+      : '识别中…'
+    : selectedFile
+      ? '重新识别'
+      : '本地识图';
+
   return (
     <OrangeDialog
       open={open}
@@ -179,7 +188,7 @@ export function SponsorFormDialog({
     >
       <div className="flex flex-col gap-2.5" onPaste={handlePaste}>
         {error && <OrangeBannerTip tone="destructive" title={error} />}
-        {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
+        {ocrNote && <OrangeBannerTip tone="info" title={ocrNote} />}
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-3">
           <div className="flex flex-col gap-2">
@@ -194,10 +203,10 @@ export function SponsorFormDialog({
               layout="auto"
               accept="image/*"
               multiple={false}
-              disabled={aiBusy || saving}
+              disabled={ocrBusy || saving}
               label="选择截图"
-              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选择截图'}
-              description={selectedFile ? `${fmtSize(selectedFile.size)}` : '可粘贴，不入库'}
+              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选截图自动识别'}
+              description={selectedFile ? `${fmtSize(selectedFile.size)}` : '选图或粘贴即识别'}
               preview={
                 previewUrl ? (
                   <img
@@ -211,13 +220,15 @@ export function SponsorFormDialog({
                 <OrangeButton
                   size="sm"
                   variant="secondary"
-                  disabled={!selectedFile || aiBusy || saving}
-                  loading={aiBusy}
-                  onClick={handleAiExtract}
+                  disabled={!selectedFile || ocrBusy || saving}
+                  loading={ocrBusy}
+                  onClick={() => {
+                    if (selectedFile) void runOcr(selectedFile);
+                  }}
                   className="gap-1"
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  AI 识图
+                  <ScanText className="h-3.5 w-3.5" aria-hidden="true" />
+                  {ocrBtnText}
                 </OrangeButton>
               }
               onFiles={(files) => {
@@ -228,13 +239,15 @@ export function SponsorFormDialog({
               <OrangeButton
                 size="sm"
                 variant="secondary"
-                disabled={!selectedFile || aiBusy || saving}
-                loading={aiBusy}
-                onClick={handleAiExtract}
+                disabled={!selectedFile || ocrBusy || saving}
+                loading={ocrBusy}
+                onClick={() => {
+                  if (selectedFile) void runOcr(selectedFile);
+                }}
                 className="w-full gap-1.5"
               >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                AI 识图
+                <ScanText className="h-4 w-4" aria-hidden="true" />
+                {ocrBtnText}
               </OrangeButton>
             )}
           </div>

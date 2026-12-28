@@ -1,4 +1,4 @@
-import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
@@ -15,12 +15,35 @@ const MIME_MAP: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream',
+  '.txt': 'text/plain; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
 };
 
-function syncRootDataAndImages(): Plugin {
+const OCR_MODEL_FILES = [
+  'ch_PP-OCRv4_det_infer.onnx',
+  'ch_PP-OCRv4_rec_infer.onnx',
+  'ppocr_keys_v1.txt',
+];
+
+const OCR_ORT_FILES = [
+  'ort-wasm-simd-threaded.wasm',
+  'ort-wasm-simd-threaded.mjs',
+];
+
+const MAX_STATIC_BYTES = 24 * 1024 * 1024; // 留出余量，严守 Cloudflare Pages 25 MiB 单文件上限
+
+function syncStaticAssets(): Plugin {
+  const ocrModelsDir = path.resolve(__dirname, 'node_modules/@gutenye/ocr-models/assets');
+  const ocrOrtDir = path.resolve(__dirname, 'node_modules/onnxruntime-web/dist');
+
   const mountDirs = [
     { prefix: '/data/', dir: path.resolve(__dirname, 'data') },
     { prefix: '/images/', dir: path.resolve(__dirname, 'images') },
+    { prefix: '/ocr/models/', dir: ocrModelsDir },
+    { prefix: '/ocr/ort/', dir: ocrOrtDir },
   ];
 
   const attachStaticMiddleware = (
@@ -48,13 +71,15 @@ function syncRootDataAndImages(): Plugin {
       res.setHeader('Content-Type', MIME_MAP[ext] || 'application/octet-stream');
       if (matched.prefix === '/data/') {
         res.setHeader('Cache-Control', 'no-cache');
+      } else if (matched.prefix.startsWith('/ocr/')) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
       createReadStream(target).pipe(res);
     });
   };
 
   return {
-    name: 'sync-root-data-and-images',
+    name: 'sync-static-and-ocr-assets',
     configureServer(server) {
       attachStaticMiddleware(server.middlewares);
     },
@@ -69,12 +94,42 @@ function syncRootDataAndImages(): Plugin {
           cpSync(src, path.join(outDir, name), { recursive: true });
         }
       }
+
+      const copyAllowList = (srcDir: string, dstSubdir: string, files: string[]) => {
+        const dstDir = path.join(outDir, dstSubdir);
+        mkdirSync(dstDir, { recursive: true });
+        for (const filename of files) {
+          const src = path.join(srcDir, filename);
+          if (!existsSync(src)) {
+            throw new Error(`缺少端侧 OCR 运行文件: ${src}`);
+          }
+          const size = statSync(src).size;
+          if (size > MAX_STATIC_BYTES) {
+            throw new Error(`OCR 静态文件过大 (${size} bytes > ${MAX_STATIC_BYTES}): ${filename}`);
+          }
+          cpSync(src, path.join(dstDir, filename));
+        }
+      };
+
+      copyAllowList(ocrModelsDir, 'ocr/models', OCR_MODEL_FILES);
+      copyAllowList(ocrOrtDir, 'ocr/ort', OCR_ORT_FILES);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), syncRootDataAndImages()],
+  plugins: [react(), tailwindcss(), syncStaticAssets()],
+  resolve: {
+    alias: [
+      {
+        find: /^onnxruntime-web$/,
+        replacement: path.resolve(__dirname, 'node_modules/onnxruntime-web/dist/ort.wasm.min.mjs'),
+      },
+    ],
+  },
+  optimizeDeps: {
+    exclude: ['onnxruntime-web'],
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

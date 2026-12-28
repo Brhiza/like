@@ -1,6 +1,4 @@
 import type {
-  AiDonationResult,
-  AiSponsorResult,
   DonationRecord,
   DonationsPayload,
   SponsorRecord,
@@ -83,38 +81,6 @@ export async function uploadImage(payload: {
   const data = await parseJson<{ ok?: boolean; path?: string; error?: string }>(res);
   if (!res.ok || !data.path) throw new Error(data.error || `上传失败 (${res.status})`);
   return data.path;
-}
-
-export async function aiExtractDonation(imageBase64: string, mimeType: string): Promise<AiDonationResult> {
-  const res = await fetch('/api/ai/extract', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      kind: 'donation',
-      image_base64: imageBase64,
-      mime_type: mimeType,
-    }),
-  });
-  const data = await parseJson<{ ok?: boolean; extracted?: AiDonationResult; error?: string }>(res);
-  if (!res.ok || !data.extracted) throw new Error(data.error || `AI 识别失败 (${res.status})`);
-  return data.extracted;
-}
-
-export async function aiExtractSponsor(imageBase64: string, mimeType: string): Promise<AiSponsorResult> {
-  const res = await fetch('/api/ai/extract', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      kind: 'sponsor',
-      image_base64: imageBase64,
-      mime_type: mimeType,
-    }),
-  });
-  const data = await parseJson<{ ok?: boolean; extracted?: AiSponsorResult; error?: string }>(res);
-  if (!res.ok || !data.extracted) throw new Error(data.error || `AI 识别失败 (${res.status})`);
-  return data.extracted;
 }
 
 export interface DonationInput {

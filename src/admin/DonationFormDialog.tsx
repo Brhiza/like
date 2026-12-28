@@ -1,5 +1,5 @@
-import { useEffect, useState, type ClipboardEvent } from 'react';
-import { Sparkles } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { ScanText } from 'lucide-react';
 import {
   OrangeBannerTip,
   OrangeButton,
@@ -18,7 +18,8 @@ import {
   fmtSize,
 } from '../lib/image.js';
 import type { DonationRecord } from '../types/like.js';
-import { aiExtractDonation, saveDonation, uploadImage } from './api.js';
+import { saveDonation, uploadImage } from './api.js';
+import { extractDonationFromFile, type OcrStage } from './ocr/index.js';
 
 interface DonationFormDialogProps {
   open: boolean;
@@ -38,6 +39,7 @@ export function DonationFormDialog({
   const win = useOrangeWindow();
   const isPhone = win.formFactor === 'phone';
   const { showToast } = useOrangeToast();
+  const runGenRef = useRef(0);
   const [name, setName] = useState('李柯');
   const [project, setProject] = useState('');
   const [foundation, setFoundation] = useState('');
@@ -48,15 +50,21 @@ export function DonationFormDialog({
   const [imagePath, setImagePath] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [aiNote, setAiNote] = useState<string | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
+  const [ocrNote, setOcrNote] = useState<string | null>(null);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrStage, setOcrStage] = useState<OcrStage>('recognizing');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    runGenRef.current += 1;
+    if (!open) {
+      setOcrBusy(false);
+      return;
+    }
     setError(null);
-    setAiNote(null);
+    setOcrNote(null);
+    setOcrBusy(false);
     setSelectedFile(null);
     setPreviewUrl(null);
     if (editing) {
@@ -90,10 +98,39 @@ export function DonationFormDialog({
     return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
 
+  const runOcr = useCallback(
+    async (file: File) => {
+      const gen = ++runGenRef.current;
+      setOcrBusy(true);
+      setOcrStage('recognizing');
+      setError(null);
+      setOcrNote(null);
+      try {
+        const extracted = await extractDonationFromFile(file, foundations, (stage) => {
+          if (gen === runGenRef.current) setOcrStage(stage);
+        });
+        if (gen !== runGenRef.current) return;
+        if (extracted.name) setName(extracted.name);
+        if (extracted.project) setProject(extracted.project);
+        if (extracted.foundation) setFoundation(extracted.foundation);
+        if (extracted.amount != null) setAmount(String(extracted.amount));
+        if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
+        if (extracted.cert_no) setCertNo(extracted.cert_no);
+        if (extracted.effect) setEffect(extracted.effect);
+        setOcrNote(extracted.notes || '端侧识别完成，请核对后保存');
+      } catch (err) {
+        if (gen !== runGenRef.current) return;
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (gen === runGenRef.current) setOcrBusy(false);
+      }
+    },
+    [foundations],
+  );
+
   const handleFilePicked = (file: File) => {
     setSelectedFile(file);
-    setError(null);
-    setAiNote(null);
+    void runOcr(file);
   };
 
   const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
@@ -101,40 +138,6 @@ export function DonationFormDialog({
     if (file) {
       e.preventDefault();
       handleFilePicked(file);
-      showToast('已粘贴证书图片，可点击 AI 识图填表', 'info');
-    }
-  };
-
-  const handleAiExtract = async () => {
-    if (!selectedFile) {
-      setError('请先选择或粘贴证书图片');
-      return;
-    }
-    setAiBusy(true);
-    setError(null);
-    try {
-      const compressed = await compressImage(selectedFile, { maxDim: 1600, quality: 0.84 });
-      const b64 = await fileToBase64(compressed.blob);
-      const extracted = await aiExtractDonation(b64, compressed.mimeType);
-      if (extracted.name) setName(extracted.name);
-      if (extracted.project) setProject(extracted.project);
-      if (extracted.foundation) setFoundation(extracted.foundation);
-      if (extracted.amount != null) setAmount(String(extracted.amount));
-      if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
-      if (extracted.cert_no) setCertNo(extracted.cert_no);
-      if (extracted.effect) setEffect(extracted.effect);
-      const meta = [
-        extracted.confidence != null ? `置信度 ${Math.round(extracted.confidence * 100)}%` : null,
-        extracted.notes,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      setAiNote(meta || 'AI 已回填字段，请核对后保存');
-      showToast('AI 识别完成，请核对字段', 'success');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAiBusy(false);
     }
   };
 
@@ -198,6 +201,13 @@ export function DonationFormDialog({
   };
 
   const displayImg = previewUrl || (imagePath ? assetUrl(imagePath) : null);
+  const ocrBtnText = ocrBusy
+    ? ocrStage === 'loading'
+      ? '加载模型…'
+      : '识别中…'
+    : selectedFile
+      ? '重新识别'
+      : '本地识图';
 
   return (
     <OrangeDialog
@@ -226,7 +236,7 @@ export function DonationFormDialog({
     >
       <div className="flex flex-col gap-2.5" onPaste={handlePaste}>
         {error && <OrangeBannerTip tone="destructive" title={error} />}
-        {aiNote && <OrangeBannerTip tone="info" title={aiNote} />}
+        {ocrNote && <OrangeBannerTip tone="info" title={ocrNote} />}
 
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[200px_minmax(0,1fr)] md:gap-4">
           <div className="flex flex-col gap-2.5">
@@ -241,10 +251,10 @@ export function DonationFormDialog({
               layout="auto"
               accept="image/*"
               multiple={false}
-              disabled={aiBusy || saving}
+              disabled={ocrBusy || saving}
               label="选择证书图片"
-              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选择证书'}
-              description={selectedFile ? `${selectedFile.name} (${fmtSize(selectedFile.size)})` : '或在此区域粘贴'}
+              compactLabel={selectedFile ? fmtSize(selectedFile.size) : '选证书自动识别'}
+              description={selectedFile ? `${selectedFile.name} (${fmtSize(selectedFile.size)})` : '选图或粘贴即识别'}
               preview={
                 displayImg ? (
                   <img
@@ -258,13 +268,15 @@ export function DonationFormDialog({
                 <OrangeButton
                   size="sm"
                   variant="secondary"
-                  disabled={!selectedFile || aiBusy || saving}
-                  loading={aiBusy}
-                  onClick={handleAiExtract}
+                  disabled={!selectedFile || ocrBusy || saving}
+                  loading={ocrBusy}
+                  onClick={() => {
+                    if (selectedFile) void runOcr(selectedFile);
+                  }}
                   className="gap-1"
                 >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  AI 识图
+                  <ScanText className="h-3.5 w-3.5" aria-hidden="true" />
+                  {ocrBtnText}
                 </OrangeButton>
               }
               onFiles={(files) => {
@@ -275,13 +287,15 @@ export function DonationFormDialog({
               <OrangeButton
                 size="sm"
                 variant="secondary"
-                disabled={!selectedFile || aiBusy || saving}
-                loading={aiBusy}
-                onClick={handleAiExtract}
+                disabled={!selectedFile || ocrBusy || saving}
+                loading={ocrBusy}
+                onClick={() => {
+                  if (selectedFile) void runOcr(selectedFile);
+                }}
                 className="w-full gap-1.5"
               >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                AI 识图并填表
+                <ScanText className="h-4 w-4" aria-hidden="true" />
+                {ocrBtnText}
               </OrangeButton>
             )}
           </div>
@@ -316,22 +330,22 @@ export function DonationFormDialog({
             <OrangeField label="日期" required>
               <OrangeTextField type="date" value={date} onChange={setDate} size="sm" />
             </OrangeField>
-            <OrangeField label="证书编号" required className="col-span-2">
-              <OrangeTextField value={certNo} onChange={setCertNo} size="sm" />
-            </OrangeField>
-            <div className="col-span-2 grid grid-cols-[110px_minmax(0,1fr)] gap-2.5">
+            <div className="col-span-2 grid grid-cols-[92px_minmax(0,1fr)] gap-2.5">
               <OrangeField label="捐赠人" required>
                 <OrangeTextField value={name} onChange={setName} size="sm" />
               </OrangeField>
-              <OrangeField label="助力效应（选填）">
-                <OrangeTextField
-                  value={effect}
-                  onChange={setEffect}
-                  size="sm"
-                  placeholder="例如 为受灾家庭带来物资"
-                />
+              <OrangeField label="证书编号" required>
+                <OrangeTextField value={certNo} onChange={setCertNo} size="sm" />
               </OrangeField>
             </div>
+            <OrangeField label="助力效应（选填）" className="col-span-2">
+              <OrangeTextField
+                value={effect}
+                onChange={setEffect}
+                size="sm"
+                placeholder="例如 为受灾家庭带来物资"
+              />
+            </OrangeField>
             {imagePath && !selectedFile && (
               <OrangeField label="当前图片路径" className="col-span-2">
                 <OrangeTextField value={imagePath} onChange={setImagePath} size="sm" />
