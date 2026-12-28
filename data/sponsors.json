@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-27T23:19:59.902Z",
-  "count": 114,
-  "total_amount": 15118.68,
+  "updated": "2026-12-28T12:52:17.330Z",
+  "count": 115,
+  "total_amount": 15138.68,
   "sponsors": [
+    {
+      "id": "sp_648f3c0b36",
+      "name": "章成军",
+      "amount": 20,
+      "date": "2026-12-28",
+      "message": "太流弊，下载了5个图标包，没能力支持更多"
+    },
     {
       "id": "sp_cb44096b88",
       "name": "SuperFox",
