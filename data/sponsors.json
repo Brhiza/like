@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "updated": "2026-12-29T00:24:03.956Z",
-  "count": 116,
-  "total_amount": 15143.68,
+  "updated": "2026-12-29T10:53:17.753Z",
+  "count": 117,
+  "total_amount": 15148.68,
   "sponsors": [
     {
       "id": "sp_a19d4bc774",
@@ -10,6 +10,13 @@
       "amount": 5,
       "date": "2026-12-29",
       "message": "来自酷安“海角棒棒糖”的感谢"
+    },
+    {
+      "id": "sp_c1db9307b2",
+      "name": "此去",
+      "amount": 5,
+      "date": "2026-12-29",
+      "message": null
     },
     {
       "id": "sp_648f3c0b36",
