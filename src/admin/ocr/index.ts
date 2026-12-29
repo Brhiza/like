@@ -8,7 +8,7 @@ export async function extractSponsorFromFile(
   file: File,
   onStage?: (stage: OcrStage) => void,
 ): Promise<AiSponsorResult> {
-  const lines = await recognizeImageFile(file, onStage);
+  const lines = await recognizeImageFile(file, onStage, { mode: 'sponsor' });
   return parseSponsorOcr(lines);
 }
 
@@ -17,6 +17,6 @@ export async function extractDonationFromFile(
   knownFoundations: string[] = [],
   onStage?: (stage: OcrStage) => void,
 ): Promise<AiDonationResult> {
-  const lines = await recognizeImageFile(file, onStage);
+  const lines = await recognizeImageFile(file, onStage, { mode: 'donation' });
   return parseDonationOcr(lines, knownFoundations);
 }

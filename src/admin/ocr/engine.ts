@@ -1,4 +1,5 @@
 import { compressImage } from '../../lib/image.js';
+import { prepareSponsorImageData, type RawImageData } from './preprocess.js';
 
 declare const __OCR_MODELS_VERSION__: string | undefined;
 declare const __ORT_WEB_VERSION__: string | undefined;
@@ -25,7 +26,7 @@ interface RawOcrLine {
 
 interface OcrInstance {
   detect: (
-    image: string,
+    image: string | RawImageData,
     options?: Record<string, unknown>,
   ) => Promise<{ texts: RawOcrLine[]; resizedImageWidth?: number; resizedImageHeight?: number }>;
 }
@@ -313,31 +314,54 @@ function normalizeBox(raw: RawOcrLine, index: number): OcrLine {
   };
 }
 
+export interface RecognizeOptions {
+  mode?: 'sponsor' | 'donation';
+}
+
 /**
  * 串行调用本地 PP-OCRv4 ONNX 引擎（防止 onnxruntime-web 会话并发报错）。
+ * 赞赏模式默认自动裁掉长图下方纯色空白并直传像素对象，跳过二次 PNG 编解码。
  */
 export function recognizeImageFile(
   file: File,
   onStage?: (stage: OcrStage) => void,
+  options?: RecognizeOptions,
 ): Promise<OcrLine[]> {
   const task = mutexTail.then(async () => {
     const engine = await getOcrEngine(onStage);
     onStage?.('recognizing');
-    // 小于 1.5MB 的图直接喂给检测器，避免二次压缩模糊红章覆盖的小字
-    const sourceBlob =
-      file.size <= 1.5 * 1024 * 1024
-        ? file
-        : (await compressImage(file, { maxDim: 1600, quality: 0.94 })).blob;
-    const url = URL.createObjectURL(sourceBlob);
-    try {
-      const res = await engine.detect(url);
-      const texts = Array.isArray(res?.texts) ? res.texts : [];
-      return texts
-        .map((line, idx) => normalizeBox(line, idx))
-        .filter((line) => line.text.length > 0);
-    } finally {
-      URL.revokeObjectURL(url);
+
+    let res: { texts: RawOcrLine[] };
+    if (options?.mode === 'sponsor') {
+      try {
+        const prepared = await prepareSponsorImageData(file);
+        res = await engine.detect(prepared);
+      } catch {
+        const fallbackUrl = URL.createObjectURL(file);
+        try {
+          res = await engine.detect(fallbackUrl);
+        } finally {
+          URL.revokeObjectURL(fallbackUrl);
+        }
+      }
+    } else {
+      // 小于 1.5MB 的图直接喂给检测器，避免二次压缩模糊红章覆盖的小字
+      const sourceBlob =
+        file.size <= 1.5 * 1024 * 1024
+          ? file
+          : (await compressImage(file, { maxDim: 1600, quality: 0.94 })).blob;
+      const url = URL.createObjectURL(sourceBlob);
+      try {
+        res = await engine.detect(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
+
+    const texts = Array.isArray(res?.texts) ? res.texts : [];
+    return texts
+      .map((line, idx) => normalizeBox(line, idx))
+      .filter((line) => line.text.length > 0);
   });
   mutexTail = task.catch(() => {});
   return task;
