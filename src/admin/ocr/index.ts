@@ -2,7 +2,7 @@ import type { AiDonationResult, AiSponsorResult } from '../../types/like.js';
 import { recognizeImageFile, type OcrStage } from './engine.js';
 import { parseDonationOcr, parseSponsorOcr } from './parser.js';
 
-export type { OcrLine, OcrStage } from './engine.js';
+export { warmupOcrAssets, type OcrLine, type OcrStage } from './engine.js';
 
 export async function extractSponsorFromFile(
   file: File,

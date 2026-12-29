@@ -322,11 +322,11 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
   };
 }
 
-const ORG_SUFFIX_RE = /(?:基金会|基会|基|慈善总会|红十字会|公益协会|慈善会)$/;
+const ORG_SUFFIX_RE = /(?:基金会|基[\u4e00-\u9fa5]?会|基|慈善总会|红十字会|公益协会|慈善会)$/;
 const DONATION_NOISE_RE = /^(?:捐赠证书|荣誉证书|电子证书|证书专用章|捐赠证书专用章|支持我们|防伪验证|扫码验证|CHINA YOUTH|中国.*专用章)/i;
 
 function orgStem(name: string): string {
-  return name.replace(/\s+/g, '').replace(/(?:基金会|基会|基|慈善总会|红十字会|公益协会|慈善会)$/, '');
+  return name.replace(/\s+/g, '').replace(/(?:基金会|基[\u4e00-\u9fa5]?会|基|慈善总会|红十字会|公益协会|慈善会)$/, '');
 }
 
 function cleanOrgName(raw: string): string | null {
@@ -337,7 +337,7 @@ function cleanOrgName(raw: string): string | null {
     .trim();
   const full = cleaned.match(/([\u4e00-\u9fa5]{2,24}(?:基金会|慈善总会|红十字会|公益协会|慈善会))/);
   if (full) return full[1];
-  const sealed = cleaned.match(/(中国[\u4e00-\u9fa5]{2,14}|[\u4e00-\u9fa5]{3,16})(?:基会|基)[\u4e00-\u9fa5]?$/);
+  const sealed = cleaned.match(/(中国[\u4e00-\u9fa5]{2,14}|[\u4e00-\u9fa5]{3,16})(?:基[\u4e00-\u9fa5]?会|基)[\u4e00-\u9fa5]?$/);
   if (sealed) return `${sealed[1]}基金会`;
   return null;
 }

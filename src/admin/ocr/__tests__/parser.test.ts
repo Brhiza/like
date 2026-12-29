@@ -242,6 +242,16 @@ describe('parseDonationOcr', () => {
     expect(redStamp.foundation).toBe('中国红十字基金会');
     expect(redStamp.date).toBe('2026-07-07');
 
+    const redStampHomoglyph = parseDonationOcr([
+      makeLine('捐赠证书', 260, 120, 520, 170),
+      makeLine('NO.5L5V86RF9BJ0E03N', 200, 190, 580, 220),
+      makeLine('李柯', 350, 270, 430, 304),
+      makeLine('中国红十字基鑫会', 440, 720, 680, 750),
+      makeLine('2026年07月07日', 470, 765, 680, 795),
+    ]);
+    expect(redStampHomoglyph.foundation).toBe('中国红十字基金会');
+    expect(redStampHomoglyph.date).toBe('2026-07-07');
+
     const hope = parseDonationOcr(
       [
         makeLine('证书编号：2026052654696682', 210, 255, 570, 282),

@@ -1,4 +1,4 @@
-import { cpSync, createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
@@ -117,18 +117,33 @@ function syncStaticAssets(): Plugin {
   };
 }
 
+function readPkgVersion(pkgName: string): string {
+  const pkgPath = path.resolve(__dirname, 'node_modules', pkgName, 'package.json');
+  const raw = JSON.parse(readFileSync(pkgPath, 'utf8')) as { version?: string };
+  if (!raw.version) throw new Error(`无法读取依赖版本号: ${pkgName}`);
+  return raw.version;
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), syncStaticAssets()],
+  define: {
+    __OCR_MODELS_VERSION__: JSON.stringify(readPkgVersion('@gutenye/ocr-models')),
+    __ORT_WEB_VERSION__: JSON.stringify(readPkgVersion('onnxruntime-web')),
+  },
   resolve: {
     alias: [
       {
         find: /^onnxruntime-web$/,
         replacement: path.resolve(__dirname, 'node_modules/onnxruntime-web/dist/ort.wasm.min.mjs'),
       },
+      {
+        find: '@gutenye/ocr-common/splitIntoLineImages',
+        replacement: path.resolve(__dirname, 'src/admin/ocr/splitIntoLineImages.ts'),
+      },
     ],
   },
   optimizeDeps: {
-    exclude: ['onnxruntime-web'],
+    exclude: ['onnxruntime-web', '@gutenye/ocr-browser'],
   },
   build: {
     outDir: 'dist',

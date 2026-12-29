@@ -24,6 +24,7 @@ import {
 import type { DonationsPayload, SponsorsPayload } from '../types/like.js';
 import { checkAuth, fetchDonations, fetchSponsors, login, logout } from './api.js';
 import { DonationsAdmin } from './DonationsAdmin.js';
+import { warmupOcrAssets } from './ocr/index.js';
 import { SponsorsAdmin } from './SponsorsAdmin.js';
 
 type AdminTab = 'donations' | 'sponsors';
@@ -66,6 +67,20 @@ function AdminShell() {
       setAuthReady(true);
     });
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!authed) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => {
+        void warmupOcrAssets();
+      }, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(() => {
+      void warmupOcrAssets();
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [authed]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
