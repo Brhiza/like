@@ -93,10 +93,15 @@ export function SponsorFormDialog({
           if (gen === runGenRef.current) setOcrStage(stage);
         });
         if (gen !== runGenRef.current) return;
-        if (extracted.name) setName(extracted.name);
+        if (!editing) {
+          setName(extracted.name || '');
+          setMessage(extracted.message || '');
+        } else {
+          if (extracted.name) setName(extracted.name);
+          if (extracted.message) setMessage(extracted.message);
+        }
         if (extracted.amount != null) setAmount(String(extracted.amount));
         if (extracted.date && /^\d{4}-\d{2}-\d{2}$/.test(extracted.date)) setDate(extracted.date);
-        if (extracted.message) setMessage(extracted.message);
         setOcrNote(extracted.notes || '端侧识别完成，请核对后保存');
       } catch (err) {
         if (gen !== runGenRef.current) return;
@@ -105,7 +110,7 @@ export function SponsorFormDialog({
         if (gen === runGenRef.current) setOcrBusy(false);
       }
     },
-    [],
+    [editing],
   );
 
   const handleFilePicked = (file: File) => {

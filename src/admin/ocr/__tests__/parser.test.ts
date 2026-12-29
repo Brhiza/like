@@ -59,7 +59,7 @@ describe('parseSponsorOcr', () => {
     expect(res.message).toBe('V2 更新很大支持一拨！');
   });
 
-  it('normalizes 微信用户 as 匿名 and filters empty message', () => {
+  it('returns null name for 微信用户 and filters empty message', () => {
     const lines = [
       makeLine('赞赏码', 180, 90, 300, 120),
       makeLine('+5.00', 160, 160, 360, 220),
@@ -71,10 +71,11 @@ describe('parseSponsorOcr', () => {
       makeLine('无', 190, 390, 230, 416),
     ];
     const res = parseSponsorOcr(lines);
-    expect(res.name).toBe('匿名');
+    expect(res.name).toBeNull();
     expect(res.amount).toBe(5);
     expect(res.date).toBe('2026-12-22');
     expect(res.message).toBeNull();
+    expect(res.notes).not.toContain('请补充');
   });
 
   it('handles inline key-value format and ignores order numbers', () => {
@@ -149,7 +150,7 @@ describe('parseSponsorOcr', () => {
     expect(noSpace.message).toBe('支持作者');
   });
 
-  it('infers 匿名 for anonymous WeChat reward bill without -来自 suffix', () => {
+  it('leaves name null without missing prompt on anonymous WeChat reward bill', () => {
     const res = parseSponsorOcr([
       makeLine('19:04 69', 43, 43, 180, 76),
       makeLine('全部账单', 733, 114, 860, 149),
@@ -161,7 +162,7 @@ describe('parseSponsorOcr', () => {
       makeLine('收款时间 2026年12月27日07:53：06', 62, 693, 490, 717),
       makeLine('转账单号 1000108101202612271621055288445', 61, 735, 620, 760),
     ]);
-    expect(res.name).toBe('匿名');
+    expect(res.name).toBeNull();
     expect(res.amount).toBe(10);
     expect(res.date).toBe('2026-12-27');
     expect(res.message).toBe('牛逼！');

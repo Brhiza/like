@@ -159,7 +159,7 @@ function cleanSponsorName(raw: string | null): string | null {
     .trim();
   if (!s || SPONSOR_STATUS_NOISE.test(s) || EMPTY_VALUE_NOISE.test(s)) return null;
   if (/^\d{4,}$/.test(s) || /[¥￥]/.test(s)) return null;
-  if (ANON_NAMES.has(s)) return '匿名';
+  if (ANON_NAMES.has(s)) return null;
   return s.slice(0, 30);
 }
 
@@ -257,9 +257,6 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
       }
     }
   }
-  if (!name && rows.some((row) => /^赞赏码$/.test(row.text.trim()))) {
-    name = '匿名';
-  }
 
   // 4. 留言：排除“收款方备注”（收款方自己的标签），按优先级遍历全部候选并拼接紧邻续行
   const msgCandidates = [
@@ -313,7 +310,6 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
   const missing: string[] = [];
   if (amount == null) missing.push('金额');
   if (!date) missing.push('日期');
-  if (!name) missing.push('昵称');
 
   return {
     name,
