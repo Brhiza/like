@@ -148,6 +148,25 @@ describe('parseSponsorOcr', () => {
     ]);
     expect(noSpace.message).toBe('支持作者');
   });
+
+  it('infers 匿名 for anonymous WeChat reward bill without -来自 suffix', () => {
+    const res = parseSponsorOcr([
+      makeLine('19:04 69', 43, 43, 180, 76),
+      makeLine('全部账单', 733, 114, 860, 149),
+      makeLine('赞赏码', 400, 311, 490, 338),
+      makeLine('+10.00', 376, 384, 520, 423),
+      makeLine('当前状态 已存入零钱', 61, 561, 320, 589),
+      makeLine('收款方备注 赞赏码', 63, 605, 310, 629),
+      makeLine('付款方留言 牛逼！', 62, 649, 320, 673),
+      makeLine('收款时间 2026年12月27日07:53：06', 62, 693, 490, 717),
+      makeLine('转账单号 1000108101202612271621055288445', 61, 735, 620, 760),
+    ]);
+    expect(res.name).toBe('匿名');
+    expect(res.amount).toBe(10);
+    expect(res.date).toBe('2026-12-27');
+    expect(res.message).toBe('牛逼！');
+    expect(res.notes).not.toContain('请补充');
+  });
 });
 
 describe('parseDonationOcr', () => {

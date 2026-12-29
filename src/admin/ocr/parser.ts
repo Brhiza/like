@@ -257,6 +257,9 @@ export function parseSponsorOcr(lines: OcrLine[]): AiSponsorResult {
       }
     }
   }
+  if (!name && rows.some((row) => /^赞赏码$/.test(row.text.trim()))) {
+    name = '匿名';
+  }
 
   // 4. 留言：排除“收款方备注”（收款方自己的标签），按优先级遍历全部候选并拼接紧邻续行
   const msgCandidates = [
