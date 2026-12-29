@@ -144,32 +144,27 @@ function PublicShell() {
   const sponsorMetaMap = useMemo(() => buildSponsorMetaMap(sponsors), [sponsors]);
   const topSponsors = useMemo(() => computeTopSponsors(sponsors, 3), [sponsors]);
 
-  const recentLimit = win.formFactor === 'phone' ? 3 : win.formFactor === 'fold-inner' ? 4 : 5;
-
-  const recentDonations = useMemo(
-    () =>
-      [...donations]
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-        .slice(0, recentLimit),
-    [donations, recentLimit],
-  );
-  const recentSponsors = useMemo(
-    () =>
-      [...sponsors]
-        .sort((a, b) => {
-          if (a.date !== b.date) return (b.date || '').localeCompare(a.date || '');
-          return (Number(b.amount) || 0) - (Number(a.amount) || 0);
-        })
-        .slice(0, recentLimit),
-    [sponsors, recentLimit],
+  const sortedDonations = useMemo(
+    () => [...donations].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    [donations],
   );
 
   const openSupport = useCallback((tab: SupportTab) => {
+    setViewerOpen(false);
+    setSelectedSponsor(null);
     setSupportTab(tab);
     setSupportOpen(true);
   }, []);
 
+  const handleSelectSponsor = useCallback((rec: SponsorRecord) => {
+    setViewerOpen(false);
+    setSupportOpen(false);
+    setSelectedSponsor(rec);
+  }, []);
+
   const openViewerForList = useCallback((list: DonationRecord[], idx: number) => {
+    setSelectedSponsor(null);
+    setSupportOpen(false);
     setViewerItems(
       list.map((rec) => ({
         id: rec.id,
@@ -248,8 +243,8 @@ function PublicShell() {
               sponsorStats={sponsorStats}
               sponsorMetaMap={sponsorMetaMap}
               topSponsors={topSponsors}
-              recentDonations={recentDonations}
-              recentSponsors={recentSponsors}
+              donations={donations}
+              sponsors={sponsors}
               loadingDonations={loadingDonations}
               loadingSponsors={loadingSponsors}
               onOpenSupport={openSupport}
@@ -257,15 +252,17 @@ function PublicShell() {
               onGoSponsors={() => selectSection('sponsors')}
               onGoProjects={() => selectSection('projects')}
               onPreviewDonation={(rec) => {
-                const idx = Math.max(0, recentDonations.findIndex((item) => item.id === rec.id));
-                openViewerForList(recentDonations, idx);
+                const idx = Math.max(0, sortedDonations.findIndex((item) => item.id === rec.id));
+                openViewerForList(sortedDonations, idx);
               }}
               onPreviewImage={(item) => {
+                setSelectedSponsor(null);
+                setSupportOpen(false);
                 setViewerItems([item]);
                 setViewerIndex(0);
                 setViewerOpen(true);
               }}
-              onSelectSponsor={setSelectedSponsor}
+              onSelectSponsor={handleSelectSponsor}
             />
           )}
 
@@ -289,7 +286,7 @@ function PublicShell() {
               loading={loadingSponsors}
               error={sponsorError}
               onOpenReward={() => openSupport('reward')}
-              onSelectSponsor={setSelectedSponsor}
+              onSelectSponsor={handleSelectSponsor}
             />
           )}
 

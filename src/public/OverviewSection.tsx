@@ -2,16 +2,12 @@ import { useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  Crown,
   HeartHandshake,
   Maximize2,
   MessageCircle,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import {
-  OrangeAdaptiveColumns,
-  OrangeAvatar,
   OrangeButton,
   OrangeCard,
   OrangeSectionHeader,
@@ -22,16 +18,14 @@ import {
 } from 'orange-ui-web';
 import { PROJECTS } from '../data/projects.js';
 import {
-  assetUrl,
-  fmtAmount,
   fmtCurrency,
-  fmtShortDate,
   type DonationStats,
   type SponsorMeta,
   type SponsorStats,
   type TopSponsorItem,
 } from '../lib/format.js';
 import type { DonationRecord, SponsorRecord } from '../types/like.js';
+import { DanmakuWall } from './DanmakuWall.js';
 import { SUPPORT_META, SUPPORT_TAB_OPTIONS, type SupportTab } from './SupportModal.js';
 import { TopSponsorsStrip } from './TopSponsorsStrip.js';
 
@@ -40,8 +34,8 @@ interface OverviewSectionProps {
   sponsorStats: SponsorStats;
   sponsorMetaMap: Map<string, SponsorMeta>;
   topSponsors: TopSponsorItem[];
-  recentDonations: DonationRecord[];
-  recentSponsors: SponsorRecord[];
+  donations: DonationRecord[];
+  sponsors: SponsorRecord[];
   loadingDonations: boolean;
   loadingSponsors: boolean;
   onOpenSupport: (tab: SupportTab) => void;
@@ -58,8 +52,8 @@ export function OverviewSection({
   sponsorStats,
   sponsorMetaMap,
   topSponsors,
-  recentDonations,
-  recentSponsors,
+  donations,
+  sponsors,
   loadingDonations,
   loadingSponsors,
   onOpenSupport,
@@ -76,153 +70,6 @@ export function OverviewSection({
 
   const [qrTab, setQrTab] = useState<SupportTab>('reward');
   const currentQr = SUPPORT_META[qrTab];
-
-  const renderRecentLists = (showThumb: boolean, showSerial: boolean) => (
-    <OrangeAdaptiveColumns
-      compactColumns={1}
-      foldColumns={2}
-      desktopColumns={2}
-      ultrawideColumns={2}
-      gap={isPhone || isFold ? 12 : 16}
-      breakpointMode="window"
-      equalHeight
-    >
-      <div className="flex h-full min-w-0 flex-col gap-1.5 sm:gap-2">
-        <OrangeSectionHeader
-          title="近期公益"
-          count={donationStats.count}
-          action={
-            <button
-              type="button"
-              onClick={onGoDonations}
-              className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[12px] font-medium text-[var(--orange-action-link)] hover:underline"
-            >
-              全部
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          }
-        />
-        <OrangeCard className="flex flex-1 flex-col divide-y divide-[var(--orange-divider)] p-0">
-          {recentDonations.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center px-4 py-6 text-center text-[13px] text-[var(--orange-text-tertiary)]">
-              {loadingDonations ? '加载中…' : '暂无公益记录'}
-            </div>
-          ) : (
-            recentDonations.map((rec) => (
-              <button
-                key={rec.id}
-                type="button"
-                onClick={() => onPreviewDonation(rec)}
-                className="flex min-h-[48px] w-full flex-1 items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-[var(--orange-hover-subtle)] sm:min-h-[58px] sm:gap-3 sm:px-4 sm:py-2.5"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  {showThumb && (
-                    <img
-                      src={assetUrl(rec.image)}
-                      alt=""
-                      loading="lazy"
-                      width={28}
-                      height={38}
-                      className="like-cert-thumb h-[38px] w-[28px] shrink-0 rounded-[4px] border border-[var(--orange-card-border)] bg-[var(--orange-input-surface)] object-cover"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
-                      {rec.project}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--orange-text-secondary)] sm:mt-1 sm:text-[12px]">
-                      <span className="like-num shrink-0">{fmtShortDate(rec.date)}</span>
-                      <span className="shrink-0 text-[var(--orange-text-tertiary)]">·</span>
-                      <span className="truncate">{rec.foundation}</span>
-                    </div>
-                  </div>
-                </div>
-                <span className="like-num shrink-0 text-[14px] font-semibold text-[var(--orange-text-primary)] sm:text-[15px]">
-                  {rec.amount != null ? `¥${fmtAmount(rec.amount)}` : '物资'}
-                </span>
-              </button>
-            ))
-          )}
-        </OrangeCard>
-      </div>
-
-      <div className="flex h-full min-w-0 flex-col gap-1.5 sm:gap-2">
-        <OrangeSectionHeader
-          title="近期赞赏"
-          count={sponsorStats.count}
-          action={
-            <button
-              type="button"
-              onClick={onGoSponsors}
-              className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[12px] font-medium text-[var(--orange-action-link)] hover:underline"
-            >
-              全部
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          }
-        />
-        <OrangeCard className="flex flex-1 flex-col divide-y divide-[var(--orange-divider)] p-0">
-          {recentSponsors.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center px-4 py-6 text-center text-[13px] text-[var(--orange-text-tertiary)]">
-              {loadingSponsors ? '加载中…' : '暂无赞赏记录'}
-            </div>
-          ) : (
-            recentSponsors.map((sp) => {
-              const meta = sponsorMetaMap.get(sp.id);
-              const tier = meta?.tier ?? 'kind';
-              return (
-                <button
-                  key={sp.id}
-                  type="button"
-                  onClick={() => onSelectSponsor(sp)}
-                  className="flex min-h-[48px] w-full flex-1 items-center justify-between gap-3 px-3 py-2 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-[var(--orange-hover-subtle)] sm:min-h-[58px] sm:gap-3.5 sm:px-4 sm:py-2.5"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-                    <OrangeAvatar name={sp.name} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-medium text-[var(--orange-text-primary)] sm:text-[14px]">
-                          {sp.name}
-                        </span>
-                        {tier === 'hall' && (
-                          <Crown className="h-3 w-3 shrink-0 text-[var(--like-gold)]" aria-hidden="true" />
-                        )}
-                        {tier === 'star' && (
-                          <Sparkles className="h-3 w-3 shrink-0 text-[var(--orange-primary)]" aria-hidden="true" />
-                        )}
-                        {showSerial && meta?.serialLabel && (
-                          <span className="like-mono shrink-0 text-[10.5px] text-[var(--orange-text-secondary)]/85">
-                            {meta.serialLabel}
-                          </span>
-                        )}
-                      </div>
-                      {sp.message && (
-                        <div className="mt-0.5 truncate text-[11px] text-[var(--orange-text-secondary)] sm:text-[12px]">
-                          {sp.message}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end">
-                    <span
-                      className={`like-num text-[13.5px] font-semibold sm:text-[14px] ${
-                        tier === 'hall' ? 'text-[var(--like-gold)]' : 'text-[var(--orange-primary)]'
-                      }`}
-                    >
-                      ¥{fmtAmount(sp.amount)}
-                    </span>
-                    <span className="like-num text-[10.5px] text-[var(--orange-text-tertiary)] sm:text-[11px]">
-                      {fmtShortDate(sp.date)}
-                    </span>
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </OrangeCard>
-      </div>
-    </OrangeAdaptiveColumns>
-  );
 
   const renderProjectsGrid = (colsClass: string) => (
     <section className="flex flex-col gap-2">
@@ -376,12 +223,21 @@ export function OverviewSection({
           </OrangeCard>
         </div>
 
-        {renderRecentLists(false, false)}
+        <DanmakuWall
+          donations={donations}
+          sponsors={sponsors}
+          sponsorMetaMap={sponsorMetaMap}
+          loadingDonations={loadingDonations}
+          loadingSponsors={loadingSponsors}
+          laneCount={7}
+          onPreviewDonation={onPreviewDonation}
+          onSelectSponsor={onSelectSponsor}
+        />
       </div>
     );
   }
 
-  // 2. 折叠屏展开态：铰链对称 Bento（左档案 + 右双指标）+ 近期 4+4 + 特别鸣谢 3 列 + 项目 2×3
+  // 2. 折叠屏展开态：铰链对称 Bento（左档案 + 右双指标）+ 全量弹幕长卷 + 特别鸣谢 3 列 + 项目 2×3
   if (isFold) {
     return (
       <div className="flex flex-col gap-4">
@@ -474,7 +330,16 @@ export function OverviewSection({
           </div>
         </div>
 
-        {renderRecentLists(true, false)}
+        <DanmakuWall
+          donations={donations}
+          sponsors={sponsors}
+          sponsorMetaMap={sponsorMetaMap}
+          loadingDonations={loadingDonations}
+          loadingSponsors={loadingSponsors}
+          laneCount={4}
+          onPreviewDonation={onPreviewDonation}
+          onSelectSponsor={onSelectSponsor}
+        />
 
         {!loadingSponsors && topSponsors.length > 0 && (
           <TopSponsorsStrip
@@ -600,7 +465,7 @@ export function OverviewSection({
                 })
               }
               aria-label={`放大查看${currentQr.title}二维码`}
-              className="orange-press-card flex h-[104px] w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--orange-card-border)] bg-white p-1.5 shadow-xs"
+              className="orange-press-card like-qr-frame flex h-[104px] w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--orange-card-border)] bg-white p-1.5 shadow-xs"
             >
               <img
                 src={currentQr.image}
@@ -654,7 +519,16 @@ export function OverviewSection({
         />
       )}
 
-      {renderRecentLists(true, true)}
+      <DanmakuWall
+        donations={donations}
+        sponsors={sponsors}
+        sponsorMetaMap={sponsorMetaMap}
+        loadingDonations={loadingDonations}
+        loadingSponsors={loadingSponsors}
+        laneCount={5}
+        onPreviewDonation={onPreviewDonation}
+        onSelectSponsor={onSelectSponsor}
+      />
 
       {renderProjectsGrid('grid-cols-2 min-[1040px]:grid-cols-3')}
     </div>
