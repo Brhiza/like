@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-28T12:52:17.330Z",
-  "count": 115,
-  "total_amount": 15138.68,
+  "updated": "2026-12-29T00:24:03.956Z",
+  "count": 116,
+  "total_amount": 15143.68,
   "sponsors": [
+    {
+      "id": "sp_a19d4bc774",
+      "name": "石来运转",
+      "amount": 5,
+      "date": "2026-12-29",
+      "message": "来自酷安“海角棒棒糖”的感谢"
+    },
     {
       "id": "sp_648f3c0b36",
       "name": "章成军",
