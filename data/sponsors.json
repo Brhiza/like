@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-29T10:53:17.753Z",
-  "count": 117,
-  "total_amount": 15148.68,
+  "updated": "2026-12-30T00:27:02.760Z",
+  "count": 118,
+  "total_amount": 15158.68,
   "sponsors": [
+    {
+      "id": "sp_8b0e0c8fc1",
+      "name": "芝士雪豹",
+      "amount": 10,
+      "date": "2026-12-30",
+      "message": null
+    },
     {
       "id": "sp_a19d4bc774",
       "name": "石来运转",
