@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-30T14:04:37.824Z",
-  "count": 120,
-  "total_amount": 15168.68,
+  "updated": "2026-12-31T02:28:40.075Z",
+  "count": 121,
+  "total_amount": 15178.68,
   "sponsors": [
+    {
+      "id": "sp_14d19102fe",
+      "name": "Ybshen",
+      "amount": 10,
+      "date": "2026-12-31",
+      "message": null
+    },
     {
       "id": "sp_8b0e0c8fc1",
       "name": "芝士雪豹",
