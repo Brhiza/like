@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2026-12-31T07:52:25.057Z",
-  "count": 122,
-  "total_amount": 15188.68,
+  "updated": "2027-01-01T05:59:22.604Z",
+  "count": 123,
+  "total_amount": 15198.68,
   "sponsors": [
+    {
+      "id": "sp_e1487d8d67",
+      "name": "章成军",
+      "amount": 10,
+      "date": "2027-01-01",
+      "message": "轻量在线管理工具牛逼"
+    },
     {
       "id": "sp_14d19102fe",
       "name": "Ybshen",
