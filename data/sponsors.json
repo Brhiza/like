@@ -1,9 +1,16 @@
 {
   "version": 1,
-  "updated": "2027-01-01T05:59:22.604Z",
-  "count": 123,
-  "total_amount": 15198.68,
+  "updated": "2027-01-02T01:46:14.874Z",
+  "count": 124,
+  "total_amount": 15203.68,
   "sponsors": [
+    {
+      "id": "sp_d9ea32a97f",
+      "name": "饶醒",
+      "amount": 5,
+      "date": "2027-01-02",
+      "message": "点赞点费点费"
+    },
     {
       "id": "sp_e1487d8d67",
       "name": "章成军",
