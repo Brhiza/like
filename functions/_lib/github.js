@@ -32,8 +32,16 @@ export function committer(env) {
   };
 }
 
+function decodeBase64Utf8(content) {
+  const cleaned = content.replace(/\s+/g, '');
+  const bin = atob(cleaned);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
 // Read a file's content + sha. Returns { content, sha } where content is a string.
-// Returns null if the file doesn't exist.
+// Returns null if the file doesn't exist. Falls back to Git Blobs API for files >1MB.
 export async function readFile(env, path) {
   const { owner, repo, branch } = repoInfo(env);
   const url = `${API}/repos/${owner}/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(branch)}`;
@@ -41,16 +49,34 @@ export async function readFile(env, path) {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub readFile ${path}: ${res.status} ${await res.text()}`);
   const json = await res.json();
-  // Files >1MB return content via blob endpoint; this app's JSON is small.
-  if (typeof json.content !== 'string') {
-    throw new Error(`GitHub readFile ${path}: unexpected response (file too large?)`);
+  if (typeof json.content === 'string' && json.content.length > 0) {
+    return { content: decodeBase64Utf8(json.content), sha: json.sha };
   }
-  const cleaned = json.content.replace(/\n/g, '');
-  const bin = atob(cleaned);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const text = new TextDecoder('utf-8').decode(bytes);
-  return { content: text, sha: json.sha };
+  if (!json.sha) {
+    throw new Error(`GitHub readFile ${path}: missing sha for blob fallback`);
+  }
+  const blobUrl = `${API}/repos/${owner}/${repo}/git/blobs/${encodeURIComponent(json.sha)}`;
+  const blobRes = await fetch(blobUrl, { headers: ghHeaders(env) });
+  if (!blobRes.ok) {
+    throw new Error(`GitHub readBlob ${path}: ${blobRes.status} ${await blobRes.text()}`);
+  }
+  const blobJson = await blobRes.json();
+  if (typeof blobJson.content !== 'string') {
+    throw new Error(`GitHub readBlob ${path}: unexpected response`);
+  }
+  return { content: decodeBase64Utf8(blobJson.content), sha: json.sha };
+}
+
+// List entry names in a directory in one API call. Returns empty Set on 404.
+export async function listDir(env, path) {
+  const { owner, repo, branch } = repoInfo(env);
+  const url = `${API}/repos/${owner}/${repo}/contents/${encodeURI(path)}?ref=${encodeURIComponent(branch)}`;
+  const res = await fetch(url, { headers: ghHeaders(env) });
+  if (res.status === 404) return new Set();
+  if (!res.ok) throw new Error(`GitHub listDir ${path}: ${res.status} ${await res.text()}`);
+  const json = await res.json();
+  if (!Array.isArray(json)) return new Set();
+  return new Set(json.map(item => item?.name).filter(Boolean));
 }
 
 // Get only the SHA of a path (cheaper than reading content).

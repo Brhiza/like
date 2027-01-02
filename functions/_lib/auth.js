@@ -9,12 +9,17 @@ function b64urlEncode(bytes) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function b64urlDecode(str) {
-  str = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (str.length % 4) str += '=';
-  const bin = atob(str);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
+  if (typeof str !== 'string' || !str) return null;
+  try {
+    let normalized = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (normalized.length % 4) normalized += '=';
+    const bin = atob(normalized);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 async function getKey(secret) {
@@ -34,16 +39,19 @@ export async function verify(secret, token) {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [body, sig] = parts;
+  const sigBytes = b64urlDecode(sig);
+  const bodyBytes = b64urlDecode(body);
+  if (!sigBytes || !bodyBytes) return null;
   const key = await getKey(secret);
   const ok = await crypto.subtle.verify(
     'HMAC',
     key,
-    b64urlDecode(sig),
+    sigBytes,
     new TextEncoder().encode(body),
   );
   if (!ok) return null;
   try {
-    const payload = JSON.parse(new TextDecoder().decode(b64urlDecode(body)));
+    const payload = JSON.parse(new TextDecoder().decode(bodyBytes));
     if (typeof payload.exp === 'number' && payload.exp < Math.floor(Date.now() / 1000)) return null;
     return payload;
   } catch {
@@ -55,7 +63,13 @@ export function getCookie(request, name = COOKIE_NAME) {
   const raw = request.headers.get('Cookie') || '';
   for (const part of raw.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k === name) {
+      try {
+        return decodeURIComponent(v.join('='));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }
